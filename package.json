@@ -11,8 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "validate": "anna-app validate --strict",
-    "anna:dev:mock": "anna-app dev --bundle ./bundle --llm mock --mock-llm ./fixtures/replies.jsonl",
-    "anna:dev:real": "anna-app dev --bundle ./bundle --llm real --storage aps",
+    "anna:dev:mock": "anna-app dev --bundle ./bundle --mock-llm ./fixtures/replies.jsonl",
+    "anna:dev:real": "anna-app dev --bundle ./bundle --storage aps",
     "anna:push": "npm run build && anna-app validate --strict && anna-app apps push"
   },
   "dependencies": {

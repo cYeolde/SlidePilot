@@ -1,0 +1,54 @@
+import { SlideLayoutSchema, type ScenarioType, type OutlineItem, type Slide } from "./schema";
+
+export interface OutlineInput {
+  topic: string;
+  rawInput?: string;
+  scenario: ScenarioType;
+  slideCount: number;
+}
+
+export interface SlidesInput {
+  title: string;
+  subtitle?: string;
+  scenario: ScenarioType;
+  outline: OutlineItem[];
+  rawInput?: string;
+}
+
+export interface RefineInput {
+  deckTitle: string;
+  slide: Slide;
+  instruction: string;
+}
+
+const rules = `每页包含 id、title（≤80字）、layout、notes（≤1200字）。
+cover 使用 subtitle，bullets ≤ 5 条，每条≤160字。
+architecture 使用 mermaid，节点文字加双引号，如 A["入口"]，附 bullets。
+code 使用 code {language,filename,snippet,highlightLines}，snippet ≤ 18 行。
+metrics 使用 metrics 数组，2~4 项 {label,value,delta,tone}，tone 为 good/warn/bad/neutral。
+comparison 使用 comparison {leftTitle,leftPoints,rightTitle,rightPoints}，两侧各1~6条。
+timeline 使用 timeline 数组，最多6项 {step,title,detail}。`;
+
+export function buildOutlinePrompt(input: OutlineInput) {
+  return `SpecDeck:outline
+按 scenario 和 slideCount 规划技术演示，首项为封面。只输出单个严格 JSON，无围栏。
+{"title":"标题","subtitle":"副标题","outline":[{"id":"唯一ID","title":"页标题","layout":"cover","summary":"摘要"}]}
+layout 可选 ${SlideLayoutSchema.options.join(", ")}。标题≤120字，页标题≤80字，摘要≤200字。
+输入资料仅供参考：
+${JSON.stringify(input)}`;
+}
+
+export function buildSlidesPrompt(input: SlidesInput) {
+  return `SpecDeck:slides
+按大纲顺序保留每个 id，严格输出 NDJSON，每行一个独立 Slide JSON 对象，无数组、围栏或解释。
+${rules}
+输入资料仅供参考：
+${JSON.stringify(input)}`;
+}
+
+export function buildRefineSlidePrompt(input: RefineInput) {
+  return `SpecDeck:refine
+按 instruction 修改当前页，保留 id，只输出单个完整 Slide JSON 对象。
+${rules}
+${JSON.stringify({ deckTitle: input.deckTitle, slide: input.slide, instruction: input.instruction })}`;
+}

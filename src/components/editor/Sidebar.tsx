@@ -7,14 +7,15 @@ import type { StageProps } from "../chrome/StageArea";
 import { LayoutIcon } from "./LayoutIcon";
 import { SlideInspector, LayoutPicker } from "./SlideInspector";
 
-function Refine({ send }: { send: (text: string) => void }) {
+function Refine({ send, busy, undo }: { send: (text: string) => void; busy: boolean; undo?: () => void }) {
   const [text, setText] = useState("");
   return <form className="space-y-2 border-t border-[var(--chrome-border)] p-3" onSubmit={e => { e.preventDefault(); if (text.trim()) send(text.trim()) }}>
     <div className="flex flex-wrap gap-1">{["精简为要点", "转为 Mermaid 图", "补充代码示例", "生成演说备注"].map(label => <button key={label} type="button" className="ui-chip" onClick={() => setText(label)}>{label}</button>)}</div>
-    <div className="flex gap-2"><input className="ui-input min-w-0" placeholder="单页 AI 微调指令" value={text} onChange={e => setText(e.target.value)} /><button aria-label="发送" className="ui-btn ui-btn-primary" disabled={!text.trim()}><Send /></button></div>
+    <div className="flex gap-2"><input className="ui-input min-w-0" placeholder="单页 AI 微调指令" value={text} onChange={e => setText(e.target.value)} /><button aria-label="发送" className="ui-btn ui-btn-primary" disabled={busy || !text.trim()}>{busy ? "微调中…" : <Send />}</button></div>
+    {undo && <button type="button" disabled={busy} className="ui-btn ui-btn-secondary" onClick={undo}>撤销微调 (Undo)</button>}
   </form>
 }
-export function Sidebar({ deck, index, go, dispatch, refine, image }: StageProps & { dispatch: (action: DeckAction) => void; refine: (text: string) => void; image: () => void }) {
+export function Sidebar({ deck, index, go, dispatch, refine, image, busy, undo }: StageProps & { busy: boolean; undo?: () => void; dispatch: (action: DeckAction) => void; refine: (text: string) => void; image: () => void }) {
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
   const slide = deck.slides[index];
@@ -32,7 +33,7 @@ export function Sidebar({ deck, index, go, dispatch, refine, image }: StageProps
         ] as const).map(([label, Icon, disabled, action]) => <button key={label} title={label} aria-label={label} disabled={disabled} className="ui-btn ui-btn-icon ui-btn-sm" onClick={() => dispatch(action)}><Icon /></button>)}
       </div>)}
     </div>
-    {editing ? <Refine key={slide.id} send={refine} /> : <div className="relative p-3">
+    {editing ? <Refine key={slide.id} send={refine} busy={busy} undo={undo} /> : <div className="relative p-3">
       {adding && !full && <div className="ui-pop absolute inset-x-3 bottom-full p-2"><LayoutPicker pick={layout => { dispatch({ type: "insert", afterIndex: index, layout }); setAdding(false) }} /></div>}
       <button className="ui-btn ui-btn-secondary w-full" disabled={full} onClick={() => setAdding(!adding)}>{full ? "已达页数上限" : adding ? "收起版式" : "+ 添加幻灯片"}</button>
     </div>}
