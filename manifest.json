@@ -1,0 +1,48 @@
+{
+  "schema": 4,
+  "system_prompt_addendum": "When the user wants to create, refine, or present technical slides, RFC architecture reviews, tech talks, postmortems, or sprint demos, call open_app_view on the 'main' view and pass { \"topic\": \"...\", \"rawInput\": \"...\", \"scenario\": \"rfc\" | \"tech-talk\" | \"postmortem\" | \"sprint-demo\" } in payload. Keep chat replies concise and direct the user to the SpecDeck workspace.",
+  "tags": [
+    "ppt",
+    "slides",
+    "developer-tools",
+    "architecture",
+    "markdown",
+    "mermaid"
+  ],
+  "ui": {
+    "bundle": {
+      "format": "static-spa",
+      "entry": "index.html",
+      "external_origins": []
+    },
+    "views": [
+      {
+        "name": "main",
+        "title": "SpecDeck — Tech Slide Studio",
+        "default": true,
+        "min_size": {
+          "w": 840,
+          "h": 560
+        },
+        "default_size": {
+          "w": 1200,
+          "h": 720
+        },
+        "max_size": {
+          "w": 1920,
+          "h": 1200
+        },
+        "resizable": true,
+        "movable": true,
+        "single_instance": true,
+        "summary_template": "SpecDeck: {topic}"
+      }
+    ],
+    "host_api": {
+      "share": true
+    },
+    "browser_permissions": [
+      "fullscreen"
+    ]
+  }
+}

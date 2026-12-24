@@ -1,0 +1,40 @@
+{
+  "name": "specdeck-anna-app",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "SpecDeck — AI-native technical slide studio for the Anna App platform",
+  "scripts": {
+    "dev:vite": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "validate": "anna-app validate --strict",
+    "anna:dev:mock": "anna-app dev --bundle ./bundle --llm mock --mock-llm ./fixtures/replies.jsonl",
+    "anna:dev:real": "anna-app dev --bundle ./bundle --llm real --storage aps",
+    "anna:push": "npm run build && anna-app validate --strict && anna-app apps push"
+  },
+  "dependencies": {
+    "lucide-react": "^0.511.0",
+    "mermaid": "^11.6.0",
+    "pptxgenjs": "^4.0.1",
+    "prismjs": "^1.30.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@anna-ai/cli": "latest",
+    "@types/prismjs": "^1.26.5",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "@vitejs/plugin-react": "^4.4.1",
+    "autoprefixer": "^10.4.21",
+    "postcss": "^8.5.3",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "vitest": "^3.1.4"
+  }
+}
