@@ -1,0 +1,421 @@
+@import "./themes.css";
+@import "./prism.css";
+@import "./slides.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ------------------------------------------------------------------ */
+/* Base                                                                */
+/* ------------------------------------------------------------------ */
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: var(--chrome-bg);
+  color: var(--chrome-text);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow: hidden;
+}
+::selection {
+  background: rgba(59, 130, 246, 0.32);
+}
+button {
+  font: inherit;
+  color: inherit;
+}
+:focus-visible {
+  outline: 2px solid var(--chrome-focus);
+  outline-offset: 1px;
+}
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+/* Thin, quiet scrollbars — never a chunky native one. */
+.ui-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.12) transparent;
+}
+.ui-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.ui-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+.ui-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+/* ------------------------------------------------------------------ */
+/* Chrome primitives                                                   */
+/* ------------------------------------------------------------------ */
+@layer components {
+  .ui-btn {
+    @apply inline-flex shrink-0 select-none items-center justify-center gap-1.5 whitespace-nowrap;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 7px;
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: -0.003em;
+    border: 1px solid transparent;
+    color: var(--chrome-text);
+    background: transparent;
+    cursor: pointer;
+    transition: background-color 120ms var(--ease-out), border-color 120ms var(--ease-out),
+      color 120ms var(--ease-out), transform 120ms var(--ease-out);
+  }
+  .ui-btn:active:not(:disabled) {
+    transform: translateY(0.5px);
+  }
+  .ui-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .ui-btn svg {
+    width: 14px;
+    height: 14px;
+    flex: none;
+  }
+  .ui-btn-ghost:hover:not(:disabled) {
+    background: var(--chrome-hover);
+  }
+  .ui-btn-secondary {
+    background: var(--chrome-elevated);
+    border-color: var(--chrome-border);
+  }
+  .ui-btn-secondary:hover:not(:disabled) {
+    border-color: var(--chrome-border-strong);
+    background: #1d2230;
+  }
+  .ui-btn-primary {
+    background: var(--chrome-accent);
+    color: var(--chrome-accent-fg);
+    font-weight: 600;
+  }
+  .ui-btn-primary:hover:not(:disabled) {
+    background: #ffffff;
+  }
+  .ui-btn-icon {
+    width: 28px;
+    padding: 0;
+    color: var(--chrome-text-muted);
+  }
+  .ui-btn-icon:hover:not(:disabled) {
+    color: var(--chrome-text);
+    background: var(--chrome-hover);
+  }
+  .ui-btn-sm {
+    height: 24px;
+    padding: 0 8px;
+    font-size: 12px;
+    border-radius: 6px;
+  }
+  .ui-btn-icon.ui-btn-sm {
+    width: 24px;
+    padding: 0;
+  }
+
+  .ui-input,
+  .ui-textarea,
+  .ui-select {
+    width: 100%;
+    min-width: 0;
+    border-radius: 7px;
+    border: 1px solid var(--chrome-border);
+    background: rgba(255, 255, 255, 0.025);
+    color: var(--chrome-text);
+    font-size: 13px;
+    line-height: 1.5;
+    padding: 6px 10px;
+    transition: border-color 120ms var(--ease-out), background-color 120ms var(--ease-out),
+      box-shadow 120ms var(--ease-out);
+  }
+  .ui-input::placeholder,
+  .ui-textarea::placeholder {
+    color: var(--chrome-text-faint);
+  }
+  .ui-input:hover,
+  .ui-textarea:hover,
+  .ui-select:hover {
+    border-color: var(--chrome-border-strong);
+  }
+  .ui-input:focus,
+  .ui-textarea:focus,
+  .ui-select:focus {
+    outline: none;
+    border-color: rgba(59, 130, 246, 0.6);
+    background: rgba(59, 130, 246, 0.04);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14);
+  }
+  .ui-textarea {
+    resize: vertical;
+    min-height: 64px;
+  }
+  .ui-textarea.is-code {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.6;
+    tab-size: 2;
+    white-space: pre;
+    overflow-wrap: normal;
+    overflow-x: auto;
+  }
+  .ui-select {
+    appearance: none;
+    padding-right: 28px;
+    background-image: linear-gradient(45deg, transparent 50%, var(--chrome-text-muted) 50%),
+      linear-gradient(135deg, var(--chrome-text-muted) 50%, transparent 50%);
+    background-position: calc(100% - 14px) 50%, calc(100% - 10px) 50%;
+    background-size: 4px 4px, 4px 4px;
+    background-repeat: no-repeat;
+  }
+  .ui-select option {
+    background: var(--chrome-elevated);
+  }
+
+  .ui-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--chrome-text-muted);
+  }
+  .ui-counter {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--chrome-text-faint);
+    font-variant-numeric: tabular-nums;
+  }
+  .ui-counter[data-warn] {
+    color: var(--chrome-warn);
+  }
+  .ui-section-title {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--chrome-text-faint);
+  }
+
+  .ui-kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 4px;
+    border: 1px solid var(--chrome-border-strong);
+    border-bottom-width: 2px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    line-height: 1;
+    color: var(--chrome-text-muted);
+    background: rgba(255, 255, 255, 0.03);
+  }
+
+  .ui-seg {
+    display: flex;
+    padding: 2px;
+    gap: 2px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--chrome-border);
+  }
+  .ui-seg > button {
+    flex: 1;
+    height: 26px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--chrome-text-muted);
+    border: 1px solid transparent;
+    background: transparent;
+    cursor: pointer;
+    transition: all 120ms var(--ease-out);
+  }
+  .ui-seg > button:hover {
+    color: var(--chrome-text);
+  }
+  .ui-seg > button[aria-pressed="true"],
+  .ui-seg > button[aria-selected="true"] {
+    color: var(--chrome-text);
+    background: var(--chrome-elevated);
+    border-color: var(--chrome-border-strong);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  }
+
+  .ui-pop {
+    background: var(--chrome-elevated);
+    border: 1px solid var(--chrome-border-strong);
+    border-radius: 10px;
+    box-shadow: var(--chrome-shadow-pop);
+    animation: ui-pop-in 140ms var(--ease-out);
+  }
+  .ui-menu-item {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    text-align: left;
+    color: var(--chrome-text);
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+  }
+  .ui-menu-item:hover,
+  .ui-menu-item[data-active] {
+    background: var(--chrome-active);
+  }
+  .ui-menu-item svg {
+    width: 14px;
+    height: 14px;
+    flex: none;
+    color: var(--chrome-text-muted);
+  }
+
+  .ui-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 24px;
+    padding: 0 9px;
+    border-radius: 999px;
+    border: 1px solid var(--chrome-border);
+    background: rgba(255, 255, 255, 0.02);
+    font-size: 11.5px;
+    color: var(--chrome-text-muted);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all 120ms var(--ease-out);
+  }
+  .ui-chip:hover {
+    color: var(--chrome-text);
+    border-color: var(--chrome-border-strong);
+    background: var(--chrome-hover);
+  }
+  .ui-chip svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .ui-panel {
+    background: var(--chrome-surface);
+    border: 1px solid var(--chrome-border);
+    border-radius: 12px;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Stage                                                               */
+/* ------------------------------------------------------------------ */
+.ui-dotgrid {
+  background-color: #090b0f;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.85) 0.8px, transparent 1px);
+  background-size: 22px 22px;
+  background-position: 11px 11px;
+  position: relative;
+}
+.ui-dotgrid::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #090b0f;
+  opacity: 0.94;
+  pointer-events: none;
+}
+.ui-dotgrid > * {
+  position: relative;
+}
+.ui-stage-frame {
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 30px 60px -20px rgba(0, 0, 0, 0.7),
+    0 12px 24px -12px rgba(0, 0, 0, 0.6);
+}
+.ui-thumb-frame {
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+/* ------------------------------------------------------------------ */
+/* Motion                                                              */
+/* ------------------------------------------------------------------ */
+@keyframes ui-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ui-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes ui-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ui-slide-swap {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.ui-fade-in {
+  animation: ui-fade-in 180ms var(--ease-out);
+}
+.ui-rise {
+  animation: ui-rise 260ms var(--ease-out) both;
+}
+.ui-slide-swap {
+  animation: ui-slide-swap 220ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
