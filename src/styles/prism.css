@@ -1,0 +1,116 @@
+/*
+ * SpecDeck — Prism syntax palettes (bundled locally, zero CDN)
+ * `.sd-code[data-scheme="dark"]`  : default for every theme (all codeBg are dark)
+ * `.sd-code[data-scheme="light"]` : reserved for light code surfaces
+ * Keywords pick up the per-theme `--s-code-kw` so code blends with the deck.
+ */
+
+.sd-code[data-scheme="dark"] {
+  --tk-text: #e6edf3;
+  --tk-comment: #6e7681;
+  --tk-punct: #9aa4b2;
+  --tk-keyword: var(--s-code-kw, #ff7b72);
+  --tk-string: #a5d6ff;
+  --tk-number: #79c0ff;
+  --tk-function: #d2a8ff;
+  --tk-class: #ffa657;
+  --tk-property: #7ee2b8;
+  --tk-operator: #c9d1d9;
+  --tk-builtin: #ffa657;
+  --tk-inserted: #3fb950;
+  --tk-deleted: #f85149;
+  --tk-inserted-bg: rgba(63, 185, 80, 0.12);
+  --tk-deleted-bg: rgba(248, 81, 73, 0.12);
+}
+
+.sd-code[data-scheme="light"] {
+  --tk-text: #1f2328;
+  --tk-comment: #6e7781;
+  --tk-punct: #57606a;
+  --tk-keyword: #cf222e;
+  --tk-string: #0a3069;
+  --tk-number: #0550ae;
+  --tk-function: #8250df;
+  --tk-class: #953800;
+  --tk-property: #116329;
+  --tk-operator: #24292f;
+  --tk-builtin: #953800;
+  --tk-inserted: #116329;
+  --tk-deleted: #82071e;
+  --tk-inserted-bg: rgba(17, 99, 41, 0.1);
+  --tk-deleted-bg: rgba(130, 7, 30, 0.08);
+}
+
+.sd-code .token.comment,
+.sd-code .token.prolog,
+.sd-code .token.doctype,
+.sd-code .token.cdata,
+.sd-code .token.shebang {
+  color: var(--tk-comment);
+  font-style: italic;
+}
+.sd-code .token.punctuation {
+  color: var(--tk-punct);
+}
+.sd-code .token.keyword,
+.sd-code .token.atrule,
+.sd-code .token.important,
+.sd-code .token.rule,
+.sd-code .token.selector {
+  color: var(--tk-keyword);
+}
+.sd-code .token.string,
+.sd-code .token.char,
+.sd-code .token.template-string,
+.sd-code .token.attr-value,
+.sd-code .token.regex,
+.sd-code .token.url {
+  color: var(--tk-string);
+}
+.sd-code .token.number,
+.sd-code .token.boolean,
+.sd-code .token.constant,
+.sd-code .token.symbol {
+  color: var(--tk-number);
+}
+.sd-code .token.function,
+.sd-code .token.function-variable {
+  color: var(--tk-function);
+}
+.sd-code .token.class-name,
+.sd-code .token.namespace,
+.sd-code .token.tag {
+  color: var(--tk-class);
+}
+.sd-code .token.builtin,
+.sd-code .token.variable,
+.sd-code .token.parameter {
+  color: var(--tk-builtin);
+}
+.sd-code .token.property,
+.sd-code .token.key,
+.sd-code .token.attr-name {
+  color: var(--tk-property);
+}
+.sd-code .token.operator,
+.sd-code .token.entity {
+  color: var(--tk-operator);
+}
+.sd-code .token.interpolation-punctuation,
+.sd-code .token.template-punctuation {
+  color: var(--tk-keyword);
+}
+.sd-code .token.inserted,
+.sd-code .token.prefix.inserted {
+  color: var(--tk-inserted);
+}
+.sd-code .token.deleted,
+.sd-code .token.prefix.deleted {
+  color: var(--tk-deleted);
+}
+.sd-code .token.bold {
+  font-weight: 700;
+}
+.sd-code .token.italic {
+  font-style: italic;
+}

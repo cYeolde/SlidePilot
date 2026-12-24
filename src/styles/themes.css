@@ -1,0 +1,125 @@
+/*
+ * SpecDeck — Theme tokens
+ * ------------------------------------------------------------------
+ * 1. Workbench chrome (neutral IDE-grade dark shell, never themed).
+ * 2. Five slide themes. Values MUST stay in lock-step with
+ *    `THEME_TOKENS` in src/engine/schema.ts. At runtime the slide root
+ *    additionally receives the same values as inline custom properties
+ *    generated from THEME_TOKENS (see components/slides/themeVars.ts),
+ *    so the engine object is always the single source of truth; this
+ *    file is the static fallback used by share/export snapshots.
+ * Zero external URLs — strict Anna CSP.
+ */
+
+:root {
+  /* ---- Chrome ---------------------------------------------------- */
+  --chrome-bg: #0b0d12;
+  --chrome-surface: #12151e;
+  --chrome-elevated: #181c28;
+  --chrome-hover: rgba(255, 255, 255, 0.045);
+  --chrome-active: rgba(255, 255, 255, 0.075);
+  --chrome-border: rgba(255, 255, 255, 0.08);
+  --chrome-border-strong: rgba(255, 255, 255, 0.16);
+  --chrome-text: #eceef4;
+  --chrome-text-muted: #8b92a5;
+  --chrome-text-faint: #5d6476;
+  --chrome-accent: #e2e8f0;
+  --chrome-accent-fg: #0b0d12;
+  --chrome-blue: #3b82f6;
+  --chrome-good: #22c55e;
+  --chrome-warn: #f59e0b;
+  --chrome-bad: #ef4444;
+  --chrome-focus: rgba(59, 130, 246, 0.55);
+  --chrome-shadow-pop: 0 1px 0 rgba(255, 255, 255, 0.04) inset,
+    0 12px 32px -8px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.35);
+
+  --font-sans: Inter, -apple-system, BlinkMacSystemFont, "SF Pro Display",
+    "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+    "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Monaco,
+    Consolas, "PingFang SC", monospace;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* ---- Slide themes ------------------------------------------------ */
+[data-theme="obsidian"] {
+  --s-bg: #0d1117;
+  --s-surface: #161b22;
+  --s-surface-alt: #1d2430;
+  --s-border: #2b3340;
+  --s-fg: #f0f6fc;
+  --s-muted: #8b949e;
+  --s-accent: #58a6ff;
+  --s-accent-soft: rgba(88, 166, 255, 0.14);
+  --s-code-bg: #090d13;
+  --s-good: #3fb950;
+  --s-warn: #d29922;
+  --s-bad: #f85149;
+  --s-code-kw: #ff7b72;
+}
+
+[data-theme="blueprint"] {
+  --s-bg: #0a192f;
+  --s-surface: #112240;
+  --s-surface-alt: #172e52;
+  --s-border: #233b63;
+  --s-fg: #e6f1ff;
+  --s-muted: #8892b0;
+  --s-accent: #64ffda;
+  --s-accent-soft: rgba(100, 255, 218, 0.12);
+  --s-code-bg: #071324;
+  --s-good: #64ffda;
+  --s-warn: #fbbf24;
+  --s-bad: #fb7185;
+  --s-code-kw: #64ffda;
+}
+
+[data-theme="swiss"] {
+  --s-bg: #faf9f6;
+  --s-surface: #ffffff;
+  --s-surface-alt: #f2f0ea;
+  --s-border: #e4e2dc;
+  --s-fg: #141413;
+  --s-muted: #5c5a54;
+  --s-accent: #d9480f;
+  --s-accent-soft: rgba(217, 72, 15, 0.1);
+  --s-code-bg: #18181b;
+  --s-good: #15803d;
+  --s-warn: #b45309;
+  --s-bad: #b91c1c;
+  --s-code-kw: #ff8a5c;
+}
+
+[data-theme="amber"] {
+  --s-bg: #12110e;
+  --s-surface: #1c1a16;
+  --s-surface-alt: #26231d;
+  --s-border: #332f27;
+  --s-fg: #f5efe6;
+  --s-muted: #a39a8c;
+  --s-accent: #f59e0b;
+  --s-accent-soft: rgba(245, 158, 11, 0.14);
+  --s-code-bg: #0c0b09;
+  --s-good: #4ade80;
+  --s-warn: #f59e0b;
+  --s-bad: #f87171;
+  --s-code-kw: #fbbf24;
+}
+
+[data-theme="slate"] {
+  --s-bg: #0f172a;
+  --s-surface: #1e293b;
+  --s-surface-alt: #273549;
+  --s-border: #334155;
+  --s-fg: #f8fafc;
+  --s-muted: #94a3b8;
+  --s-accent: #38bdf8;
+  --s-accent-soft: rgba(56, 189, 248, 0.14);
+  --s-code-bg: #0b1120;
+  --s-good: #34d399;
+  --s-warn: #fbbf24;
+  --s-bad: #fb7185;
+  --s-code-kw: #c084fc;
+}
