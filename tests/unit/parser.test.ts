@@ -19,9 +19,15 @@ it("逐字符解析转义和多行对象，跳过坏页与截断尾部", () => {
   expect(parser.flush()).toEqual([]);
 });
 
-it("容错保留单页并限制要点", () => {
+it("容错保留单页并限制要点，兼容外层 slide 包装", () => {
   const slide = parseSingleSlide(JSON.stringify({ layout: "invalid", bullets: Array(9).fill("a") }), "fallback");
   expect(slide.id).toBe("fallback");
   expect(slide.layout).toBe("bullets");
   expect(slide.bullets).toHaveLength(5);
+  const wrapped = parseSingleSlide(JSON.stringify({
+    deckTitle: "订单网关",
+    slide: { id: "s1", layout: "cover", title: "订单网关", notes: "补充演讲备注" }
+  }), "fallback");
+  expect(wrapped.title).toBe("订单网关");
+  expect(wrapped.notes).toBe("补充演讲备注");
 });

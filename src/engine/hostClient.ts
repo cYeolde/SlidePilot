@@ -21,8 +21,16 @@ const id = z.string().min(1);
 const cu = z.number().finite().nonnegative().optional();
 const publication = z.object({ pub_id: id, url: z.string().url().refine(url => /^https?:/i.test(url)) });
 const catalog = z.object({
-  models: z.array(z.object({ modelName: id, displayName: id, estimatedCU: cu })),
-  remainingCU: cu, quota: z.object({ remainingCU: cu }).optional()
+  models: z.array(z.object({
+    modelName: id,
+    displayName: id,
+    estimatedCU: cu,
+    isUserPreferred: z.boolean().optional(),
+    isPlatformDefault: z.boolean().optional(),
+    pricing: z.object({ cuPerImage: cu }).optional()
+  })),
+  remainingCU: cu,
+  quota: z.object({ remainingCU: cu }).optional()
 });
 const job = z.object({ jobId: id, state: id, estimatedCostCU: cu });
 const images = z.array(z.object({ r2Key: id, url: z.string().refine(url => /^(https:\/\/|data:image\/(?:png|jpeg|gif|webp|svg\+xml)(?:;base64)?,)/i.test(url)).nullable(), expiresIn: cu }));
@@ -81,29 +89,48 @@ function payload(value: unknown) {
   if (parsed.success && Object.keys(parsed.data).length) return parsed.data;
 }
 
-export function createHostClientFromRuntime(runtime: Runtime, putBytes: (url: string, contentType: string, bytes: Uint8Array) => Promise<unknown> =
-  async (url, contentType, bytes) => {
-    const result = await fetch(url, { method: "PUT", headers: { "Content-Type": contentType }, body: Uint8Array.from(bytes) });
+export function createHostClientFromRuntime(runtime: Runtime, putBytes: (url: string, contentType: string, bytes: Uint8Array, headers?: Record<string, string>) => Promise<string | void | unknown> =
+  async (url, contentType, bytes, headers) => {
+    const result = await fetch(url, {
+      method: "PUT",
+      headers: headers && Object.keys(headers).length ? headers : { "Content-Type": contentType },
+      body: Uint8Array.from(bytes)
+    });
     if (!result.ok) throw new Error("上传失败 " + result.status);
+    return result.headers.get("etag") ?? undefined;
   }): AnnaHostClient {
   const complete = async (req: LlmRequest) => result(await runtime.llm.complete(request(req)));
   return {
     mode: "anna",
     async uploadFileBytes(path, contentType, bytes) {
-      const init = z.object({ upload_url: id }).parse(await runtime.call("files", "upload_init", {
-        path, content_type: contentType, size: bytes.byteLength
-      }));
-      await putBytes(init.upload_url, contentType, bytes);
-      const final = await runtime.call("files", "upload_finalize", { path });
+      const init = z.object({
+        put_url: id.optional(),
+        upload_url: id.optional(),
+        upload_id: id.optional(),
+        headers: z.record(z.string()).optional()
+      }).refine(v => Boolean(v.put_url || v.upload_url), "缺少上传地址").parse(
+        await runtime.call("files", "upload_init", {
+          path, content_type: contentType, size: bytes.byteLength
+        })
+      );
+      const putResult = await putBytes((init.put_url ?? init.upload_url)!, contentType, bytes, init.headers);
+      const putEtag = typeof putResult === "string" && putResult.trim() ? putResult.trim() : undefined;
+      const finalizeArgs: Record<string, unknown> = { path, size_bytes: bytes.byteLength };
+      if (init.upload_id) finalizeArgs.upload_id = init.upload_id;
+      if (putEtag) finalizeArgs.etag = putEtag;
+      const final = await runtime.call("files", "upload_finalize", finalizeArgs);
       const { etag } = z.object({ etag: id.optional() }).parse(final ?? {});
-      return { path, etag };
+      return { path, etag: etag ?? putEtag };
     },
     async filesDownload(path, filename) { await runtime.call("files", "download", { path, filename }); },
     async sharePublish(args) { return publication.parse(await runtime.call("share", "publish", args)); },
     async shareRevoke(pub_id) { await runtime.call("share", "revoke", { pub_id }); },
     async llmCatalog(serviceType) {
-      const result = catalog.parse(await runtime.call("llm", "catalog", { serviceType }));
-      return { models: result.models, remainingCU: result.remainingCU ?? result.quota?.remainingCU };
+      const parsed = catalog.parse(await runtime.call("llm", "catalog", { serviceType }));
+      return {
+        models: parsed.models.map(m => ({ ...m, estimatedCU: m.estimatedCU ?? m.pricing?.cuPerImage })),
+        remainingCU: parsed.remainingCU ?? parsed.quota?.remainingCU
+      };
     },
     async imageGenerateAsync(args) { return job.parse(await runtime.call("image", "generateAsync", args)); },
     async imageGetJob(jobId) { return status.parse(await runtime.call("image", "getJob", { jobId })); },

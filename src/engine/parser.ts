@@ -67,12 +67,24 @@ function page(value: Record<string, unknown>, fallbackId: string) {
   return slide;
 }
 
+function unwrapSlide(value: Record<string, unknown>): Record<string, unknown> | undefined {
+  if ("title" in value || "layout" in value) return value;
+  const nested = value.slide;
+  if (nested && typeof nested === "object" && !Array.isArray(nested)) {
+    const record = nested as Record<string, unknown>;
+    if ("title" in record || "layout" in record) return record;
+  }
+  return undefined;
+}
+
 export function createNdjsonSlideParser() {
   let scan = scanner();
   let count = 0;
   return {
     push(chunk: string): Slide[] {
-      return scan(chunk).filter(value => "title" in value || "layout" in value)
+      return scan(chunk)
+        .map(unwrapSlide)
+        .filter((value): value is Record<string, unknown> => Boolean(value))
         .map(value => page(value, `slide-${++count}`));
     },
     flush(): Slide[] {
@@ -84,7 +96,9 @@ export function createNdjsonSlideParser() {
 }
 
 export function parseSingleSlide(rawText: string, fallbackId: string): Slide {
-  const value = scanner()(stripMarkdownFences(rawText)).find(v => "title" in v || "layout" in v);
+  const value = scanner()(stripMarkdownFences(rawText))
+    .map(unwrapSlide)
+    .find((v): v is Record<string, unknown> => Boolean(v));
   if (!value) throw new Error("未找到有效幻灯片");
   return page(value, fallbackId);
 }

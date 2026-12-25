@@ -186,8 +186,10 @@ function Studio({ host }: { host: AnnaHostClient }) {
       setDecks(list => list.map(d => d.id === deck.id && d.slides.includes(slide)
         ? applyDeckAction(d, { type: "replaceSlide", id: slide.id, slide: result }) : d));
       setUndo({ before: slide, after: result });
-    } catch {
-      notify("微调失败，请重试", { tone: "warn" });
+    } catch (error) {
+      console.error("[SlidePilot] refineSlide failed:", error);
+      const detail = error instanceof Error && error.message ? `（${error.message.slice(0, 60)}）` : "";
+      notify(`微调失败${detail}，请重试`, { tone: "warn" });
     } finally {
       setBusy(false);
     }

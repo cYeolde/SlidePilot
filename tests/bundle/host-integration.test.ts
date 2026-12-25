@@ -103,7 +103,11 @@ it("离线上传、下载、更新分享、撤销和配图", async () => {
   for (const f of fixtures.filter(f => f.ns === "image" || f.method === "catalog")) {
     harness.mock(f.ns + "." + f.method, () => f.result);
   }
-  harness.mock("files.upload_init", () => ({ upload_url: "mock:put" }));
+  harness.mock("files.upload_init", () => ({
+    upload_id: "u-1",
+    put_url: "mock:put",
+    headers: { "Content-Type": "text/html" }
+  }));
   harness.mock("files.upload_finalize", () => ({ etag: "tag" }));
   harness.mock("files.download", () => ({}));
   harness.mock("share.publish", () => ({ pub_id: "pub", url: "https://mock.invalid/pub" }));
@@ -112,6 +116,7 @@ it("离线上传、下载、更新分享、撤销和配图", async () => {
     expect(url).toBe("mock:put");
     expect(type).toBe("text/html");
     expect(new TextDecoder().decode(bytes)).toContain("<!doctype html>");
+    return '"etag-put"';
   });
   const deck = structuredClone(SAMPLE_DECKS[0]);
   const result = await publishDeckShare(deck, host);
@@ -121,10 +126,23 @@ it("离线上传、下载、更新分享、撤销和配图", async () => {
   await revokeDeckShare(result.pub_id, host);
   expect(harness.calls.byNs("files.upload_init")).toHaveLength(2);
   expect(harness.calls.byNs("files.upload_finalize")).toHaveLength(2);
+  expect(harness.calls.byNs("files.upload_finalize")[0].args).toMatchObject({ upload_id: "u-1", etag: '"etag-put"' });
   expect(harness.calls.byNs("files.download")).toHaveLength(1);
   expect(harness.calls.byNs("share.publish")[1].args).toMatchObject({ pub_id: "pub" });
   expect(harness.calls.byNs("share.revoke")).toHaveLength(1);
   expect(await fetchImagePricing(host)).toMatchObject({ remainingCU: 250, estimatedCU: 0 });
+  harness.mock("llm.catalog", () => ({
+    models: [
+      { modelName: "expensive", displayName: "Expensive", isPlatformDefault: false, pricing: { cuPerImage: 81 } },
+      { modelName: "default-img", displayName: "Default Img", isPlatformDefault: true, pricing: { cuPerImage: 31 } }
+    ],
+    quota: { remainingCU: 220.02 }
+  }));
+  expect(await fetchImagePricing(host)).toMatchObject({
+    model: { modelName: "default-img" },
+    estimatedCU: 31,
+    remainingCU: 220.02
+  });
   const generated = await requestSlideImage(host, { prompt: "网关", aspectRatio: "16:9", idempotencyKey: "test" });
   deck.slides[0].image = generated.image;
   expect((await resolveDeckImageUrls(host, deck))[deck.slides[0].id]).toBe(generated.previewUrl);

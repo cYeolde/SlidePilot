@@ -3,7 +3,8 @@ import { SlideImageSchema, type Deck, type SlideImage } from "./schema";
 
 export async function fetchImagePricing(host: AnnaHostClient) {
   const { models, remainingCU } = await host.llmCatalog("image_gen");
-  return { model: models[0], estimatedCU: models[0]?.estimatedCU, remainingCU };
+  const model = models.find(m => m.isUserPreferred) ?? models.find(m => m.isPlatformDefault) ?? models[0];
+  return { model, estimatedCU: model?.estimatedCU, remainingCU };
 }
 
 export async function requestSlideImage(host: AnnaHostClient, options: {

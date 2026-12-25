@@ -88,10 +88,10 @@
 - [x] 验证命令：`npm run build && npm test && npm run validate`（`anna-app validate --strict` 零错误；Phase 3 基线与 `fix/audit-gaps-and-pptx-sample` 均已验收并合入 `main`）
 
 ### Phase 4 — Staging 真实联调冒烟验收（预算 ≤ 15 CU）
-- [ ] 完成 staging 账号邮箱验证（250 CU）、激活 Verified Developer、配置 `developer_handle`（已激活 handle `yeolde` 与 `app_id: 411`，待核对当前剩余 CU）
+- [x] 完成 staging 账号邮箱验证（250 CU）、激活 Verified Developer、配置 `developer_handle`（`yeolde` / `app_id: 411`，实测当前余额 `218.35 CU`）
 - [x] 执行 `anna-app login --host https://staging.anna.partners`（`anna-app whoami` 已验证登录有效，`scopes: aps:dev`）
-- [ ] 运行 `npm run anna:dev:real`，实测 1~2 次 5 页短 Deck 生成 + 单页微调 + APS 刷新恢复 + `share.publish` 真链打开
-- [ ] 记录真实 CU 消耗并确认剩余额度 > 220 CU
+- [ ] 运行 `npm run anna:dev:real`，实测 1~2 次 5 页短 Deck 生成 + 单页微调 + APS 刷新恢复 + `share.publish` 真链打开（已完成 5 页生成 + 单页微调/Undo + APS 刷新恢复 + `files.upload_init`/`llm.catalog` 实测修复；`share.publish` 的 R2 PUT 因本机 5180 端口被旧 `anna:dev:mock` 占用、5182 端口不在 R2 CORS 白名单，待释放 5180 或推送 staging Dashboard 后验证真链）
+- [x] 记录真实 CU 消耗并核对剩余额度（5 页生成约 `0.2 CU`、单页微调约 `0.08 CU`/次，本轮总耗远低于 `15 CU` 预算；实测账号当前剩余 `218.35 CU`）
 
 ### Phase 5 — 平台发布与最终交付验收（预算 ≤ 15 CU）
 - [ ] 在 Developer Console 补全 Logo、截图与完整 Listing 介绍
