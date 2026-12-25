@@ -46,6 +46,7 @@ export function Launcher({ decks, open, create, workflow, entry, defaultTheme, l
   const [docs, setDocs] = useState<ParsedDocument[]>([]);
   const [parsing, setParsing] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dragDepth = useRef(0);
   const notify = useToast();
@@ -375,16 +376,39 @@ export function Launcher({ decks, open, create, workflow, entry, defaultTheme, l
                   {SCENARIO_META[deck.scenario].label} · {deck.slides.length} 页
                 </div>
               </button>
-              <button
-                className="ui-btn ui-btn-ghost mt-1 text-xs"
-                disabled={busy || decks.length === 1}
-                title={decks.length === 1 ? "至少保留一个项目" : "删除项目"}
-                onClick={() => {
-                  if (window.confirm(`确定删除「${deck.title}」？`)) onDeleteDeck(deck.id);
-                }}
-              >
-                删除
-              </button>
+              {confirmDeleteId === deck.id ? (
+                <div className="mt-2 flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    className="ui-btn ui-btn-sm border border-red-500/40 bg-red-500/15 text-xs text-red-300 hover:bg-red-500/25"
+                    disabled={busy || decks.length === 1}
+                    onClick={() => {
+                      setConfirmDeleteId(null);
+                      onDeleteDeck(deck.id);
+                    }}
+                  >
+                    确认删除
+                  </button>
+                  <button
+                    type="button"
+                    className="ui-btn ui-btn-ghost ui-btn-sm text-xs"
+                    disabled={busy}
+                    onClick={() => setConfirmDeleteId(null)}
+                  >
+                    取消
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="ui-btn ui-btn-ghost mt-1 text-xs"
+                  disabled={busy || decks.length === 1}
+                  title={decks.length === 1 ? "至少保留一个项目" : "删除项目"}
+                  onClick={() => setConfirmDeleteId(deck.id)}
+                >
+                  删除
+                </button>
+              )}
             </article>
           ))}
         </div>

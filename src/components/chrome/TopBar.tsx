@@ -53,8 +53,13 @@ function ProjectSwitcher({
   onRenameDeck
 }: Pick<TopBarProps, "deck" | "projects" | "onSwitchProject" | "onGoLauncher" | "onRenameDeck">) {
   const [open, setOpen] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  const [draftTitle, setDraftTitle] = useState(deck.title);
   const ref = useRef<HTMLDivElement>(null);
-  const close = useCallback(() => setOpen(false), []);
+  const close = useCallback(() => {
+    setOpen(false);
+    setRenaming(false);
+  }, []);
   useDismiss(ref, open, close);
 
   return (
@@ -76,11 +81,46 @@ function ProjectSwitcher({
       {open ? (
         <div role="menu" className="ui-pop absolute left-0 top-[calc(100%+6px)] z-50 w-[320px] p-1.5">
           <div className="ui-section-title px-2.5 pb-1.5 pt-1">我的项目</div>
-          <button type="button" role="menuitem" className="ui-menu-item" onClick={() => {
-            close();
-            const title = window.prompt("重命名项目（最多 120 字）", deck.title)?.trim();
-            if (title && title.length <= 120 && title !== deck.title) onRenameDeck(title);
-          }}>重命名当前项目</button>
+          {renaming ? (
+            <form
+              className="mb-1.5 flex items-center gap-1.5 px-2 py-1"
+              onSubmit={e => {
+                e.preventDefault();
+                const title = draftTitle.trim();
+                if (title && title.length <= 120 && title !== deck.title) onRenameDeck(title);
+                close();
+              }}
+            >
+              <input
+                aria-label="重命名项目"
+                className="ui-input h-7 min-w-0 flex-1 text-xs"
+                maxLength={120}
+                autoFocus
+                value={draftTitle}
+                onChange={e => setDraftTitle(e.target.value)}
+                onKeyDown={e => {
+                  if (e.key === "Escape") {
+                    e.stopPropagation();
+                    setRenaming(false);
+                  }
+                }}
+              />
+              <button type="submit" className="ui-btn ui-btn-primary ui-btn-sm">保存</button>
+              <button type="button" className="ui-btn ui-btn-ghost ui-btn-sm" onClick={() => setRenaming(false)}>取消</button>
+            </form>
+          ) : (
+            <button
+              type="button"
+              role="menuitem"
+              className="ui-menu-item"
+              onClick={() => {
+                setDraftTitle(deck.title);
+                setRenaming(true);
+              }}
+            >
+              重命名当前项目
+            </button>
+          )}
           {projects.map((p) => {
             const t = THEME_TOKENS[p.theme];
             const active = p.id === deck.id;

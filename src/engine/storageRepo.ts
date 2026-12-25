@@ -66,7 +66,12 @@ export class DeckStorageRepo {
       const path = key(id);
       const metas = await this.listMetas();
       await this.host.storageSet(indexKey, metas.filter(meta => meta.id !== id));
-      await this.host.storageDelete(path);
+      try {
+        await this.host.storageDelete(path);
+      } catch (error) {
+        const msg = error instanceof Error ? error.message : String(error);
+        if (!/404|not[\s_-]?found/i.test(msg)) throw error;
+      }
     });
   }
 

@@ -138,6 +138,7 @@ function Studio({ host }: { host: AnnaHostClient }) {
         setSlide(remaining[0].slides[0].id);
       }
       if (prefs.lastDeckId === id) updatePrefs({ lastDeckId: undefined });
+      notify("已删除项目");
     } catch {
       notify("项目删除失败，请重试", { tone: "warn" });
     } finally {
