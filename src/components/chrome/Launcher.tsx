@@ -103,8 +103,10 @@ export function Launcher({ decks, open, create, workflow, entry, defaultTheme, l
         scenario,
         slideCount: count
       }));
-    } catch {
-      notify("大纲生成失败，请重试", { tone: "warn" });
+    } catch (error) {
+      console.error("[SlidePilot] generateOutline failed:", error);
+      const detail = error instanceof Error && error.message ? `（${error.message.slice(0, 80)}）` : "";
+      notify(`大纲生成失败${detail}，请重试`, { tone: "warn" });
     } finally {
       setBusy(false);
     }

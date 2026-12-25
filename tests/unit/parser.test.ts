@@ -31,3 +31,28 @@ it("容错保留单页并限制要点，兼容外层 slide 包装", () => {
   expect(wrapped.title).toBe("订单网关");
   expect(wrapped.notes).toBe("补充演讲备注");
 });
+
+it("大纲容错处理 null 副标题、超长字段、版式别名与截断尾部", () => {
+  const messy = JSON.stringify({
+    title: "SlidePilot 架构方案".repeat(12),
+    subtitle: null,
+    outline: [
+      { id: "s1", title: "封面", layout: "intro", summary: "超长摘要".repeat(80) },
+      { id: "s2", title: "系统架构", layout: "diagram", description: "架构说明" },
+      { id: "s3", title: "演进路线", layout: "roadmap", summary: "" }
+    ]
+  });
+  const parsed = parseOutlineResponse(messy);
+  expect(parsed.title.length).toBeLessThanOrEqual(120);
+  expect(parsed.subtitle).toBeUndefined();
+  expect(parsed.outline.map(o => o.layout)).toEqual(["cover", "architecture", "timeline"]);
+  expect(parsed.outline[0].summary.length).toBeLessThanOrEqual(200);
+  expect(parsed.outline[1].summary).toBe("架构说明");
+  expect(parsed.outline[2].summary).toBe("演进路线");
+
+  const truncated = '{"title":"SlidePilot","outline":[{"id":"s1","title":"封面","layout":"cover","summary":"概述"},{"id":"s2","title":"架构","layout":"architecture","summary":"主链路"},{"id":"s3","title":"被截断';
+  const recovered = parseOutlineResponse(truncated, "兜底标题");
+  expect(recovered.title).toBe("SlidePilot");
+  expect(recovered.outline).toHaveLength(2);
+  expect(recovered.outline[1].layout).toBe("architecture");
+});

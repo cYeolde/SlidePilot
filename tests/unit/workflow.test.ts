@@ -16,7 +16,7 @@ it("并发防重、停止保留已生成页、单页微调与预算", async () =
   expect(pages.slides).toHaveLength(1);
   const slide = await flow.refineSlide({ deckTitle: outline.title, slide: pages.slides[0], instruction: "补充说明" });
   expect(slide.notes).toBe("补充说明");
-  expect(stream.mock.calls.map(([req]) => req.maxTokens)).toEqual([900, 4800, 1000]);
+  expect(stream.mock.calls.map(([req]) => req.maxTokens)).toEqual([1980, 4800, 1400]);
   expect(stream.mock.calls.every(([req]) => req.thinking === false)).toBe(true);
 });
 

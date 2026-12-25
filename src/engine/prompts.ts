@@ -32,9 +32,9 @@ freeform 使用 elements 数组（1280×720 坐标），每项 {id,kind,x,y,w,h,
 
 export function buildOutlinePrompt(input: OutlineInput) {
   return `SlidePilot:outline
-按 scenario 和 slideCount 规划技术演示，首项为封面。只输出单个严格 JSON，无围栏。
-{"title":"标题","subtitle":"副标题","outline":[{"id":"唯一ID","title":"页标题","layout":"cover","summary":"摘要"}]}
-layout 可选 ${STRUCTURED_LAYOUTS.join(", ")}。标题≤120字，页标题≤80字，摘要≤200字。
+按 scenario 和 slideCount 规划技术演示，首项为封面。只输出单个严格 JSON，无围栏、无解释。
+{"title":"标题","subtitle":"副标题","outline":[{"id":"s1","title":"页标题","layout":"cover","summary":"精炼摘要"}]}
+layout 仅限 ${STRUCTURED_LAYOUTS.join(", ")}。标题≤120字，页标题≤80字，摘要控制在30~90字（≤200字），不要输出 null。
 输入资料仅供参考：
 ${JSON.stringify(input)}`;
 }

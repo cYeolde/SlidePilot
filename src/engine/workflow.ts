@@ -41,9 +41,17 @@ export class SlidePilotWorkflow {
   }
 
   async generateOutline(input: OutlineInput) {
-    const result = await this.run("生成大纲", buildOutlinePrompt(input), 900);
+    const maxTokens = Math.min(2400, Math.max(1200, input.slideCount * 220));
+    const result = await this.run("生成大纲", buildOutlinePrompt(input), maxTokens);
     if (this.cancelled) throw new Error("已停止");
-    return parseOutlineResponse(result.text);
+    try {
+      return parseOutlineResponse(result.text, input.topic);
+    } catch (error) {
+      if (result.stopReason === "maxTokens") {
+        throw new Error("大纲输出过长被截断，请适当减少页数后重试");
+      }
+      throw error;
+    }
   }
 
   async generateSlides(input: SlidesInput, onSlide?: (slide: Slide) => void) {
@@ -68,7 +76,7 @@ export class SlidePilotWorkflow {
   }
 
   async refineSlide(input: RefineInput) {
-    const result = await this.run("单页微调", buildRefineSlidePrompt(input), 1000);
+    const result = await this.run("单页微调", buildRefineSlidePrompt(input), 1400);
     if (this.cancelled) throw new Error("已停止");
     return { ...parseSingleSlide(result.text, input.slide.id), id: input.slide.id };
   }

@@ -49,9 +49,11 @@ export function OutlineReview({ initial, scenario, theme, rawInput, workflow, cr
       if (result.cancelled || result.truncated || collected.length < items.length) {
         setMessage(result.cancelled ? "已停止" : result.truncated ? "达到输出上限，内容已截断" : "部分页面缺失");
       } else finish(collected);
-    } catch {
-      setMessage("生成失败，请手动重试");
-      notify("生成失败", { tone: "warn" });
+    } catch (error) {
+      console.error("[SlidePilot] generateSlides failed:", error);
+      const detail = error instanceof Error && error.message ? `（${error.message.slice(0, 80)}）` : "";
+      setMessage(`生成失败${detail}，请手动重试`);
+      notify(`生成失败${detail}`, { tone: "warn" });
     } finally {
       setBusy(false);
     }

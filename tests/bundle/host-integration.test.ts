@@ -63,7 +63,7 @@ it("manifest 宿主存储、入口事件和 complete 降级链路", async () => 
     }
   }
   expect(calls.byNs("llm.complete").map(c => c.args)).toMatchObject(
-    [900, 3600, 1000].map(maxTokens => ({ maxTokens, thinking: false }))
+    [1200, 3600, 1400].map(maxTokens => ({ maxTokens, thinking: false }))
   );
 });
 
