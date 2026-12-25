@@ -34,24 +34,32 @@ export async function renderDeckVisualAssets(deck: Deck, urls: Record<string,str
         }
       }
     }
-    if (slide.image) {
-      const url = urls[slide.id];
-      if (!url || !/^(https:|data:image\/)/i.test(url)) throw new Error("配图暂不可用，请重新打开项目");
-      const source = url.startsWith("data:") ? url : await readImage(url);
-      imageDataUrls[slide.id] = (await rasterize(source)).dataUrl;
-    }
   }
-  return { mermaidSvgs, mermaidPngs, imageDataUrls, imageUrls: imageDataUrls };
+  const imageUrls: Record<string, string> = Object.create(null);
+  await Promise.all(deck.slides.map(async slide => {
+    const url = urls[slide.id];
+    if (!slide.image || !url) return;
+    try {
+      const source = /^https:\/\//i.test(url) ? await readImage(url) : url;
+      if (!/^data:image\//i.test(source)) return;
+      imageUrls[slide.id] = source;
+      imageDataUrls[slide.id] = (await rasterize(source)).dataUrl;
+    } catch {
+      // 分享保留已读取的图片，PPTX 省略无法栅格化的图片。
+    }
+  }));
+  return { mermaidSvgs, mermaidPngs, imageDataUrls, imageUrls };
 }
 
 async function readImage(url: string) {
-  const response = await fetch(url, { credentials: "omit" });
+  const response = await fetch(url, { credentials: "omit", signal: AbortSignal.timeout(8000) });
   if (!response.ok) throw new Error("配图读取失败");
   const blob = await response.blob();
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));
     reader.onerror = () => reject(reader.error);
+    reader.onabort = () => reject(new Error("配图读取中止"));
     reader.readAsDataURL(blob);
   });
 }

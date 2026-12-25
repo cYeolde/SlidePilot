@@ -1,5 +1,5 @@
 /*
- * SpecDeck — Prism syntax palettes (bundled locally, zero CDN)
+ * SlidePilot — Prism syntax palettes (bundled locally, zero CDN)
  * `.sd-code[data-scheme="dark"]`  : default for every theme (all codeBg are dark)
  * `.sd-code[data-scheme="light"]` : reserved for light code surfaces
  * Keywords pick up the per-theme `--s-code-kw` so code blends with the deck.

@@ -1,3 +1,4 @@
+import { tokenizeCodeLines } from "./codeHighlighter";
 import { THEME_TOKENS, type Deck } from "./schema";
 import type { AnnaHostClient } from "./hostClient";
 import { slideCards } from "./pptxExporter";
@@ -19,12 +20,27 @@ export function buildShareHtml(deck: Deck, assets: {
     const image = s.image && assets.imageUrls?.[s.id];
     const photo = image && /^data:image\/(?:png|jpeg|webp|gif|svg\+xml)(?:;base64)?,/i.test(image)
       ? '<img class="photo" alt="' + e(s.image?.caption) + '" src="' + e(image) + '">' : "";
-    const source = s.layout === "code" ? s.code?.snippet : s.layout === "architecture" ? s.mermaid : "";
-    const code = source?.split("\n").map((line, index) =>
-      s.layout === "code" && s.code?.highlightLines?.includes(index + 1)
-        ? "<mark>" + e(line) + "</mark>" : e(line)).join("\n");
-    const block = svg ? '<img alt="Mermaid" src="' + e(svgImage(svg)) + '">' :
-      source ? '<pre>' + e(s.code?.filename) + '\n' + code + '</pre>' : "";
+    let block = "";
+    if (s.layout === "code" && s.code) {
+      const code = s.code;
+      const lines = tokenizeCodeLines(code.snippet, code.language);
+      const highlighted = new Set(code.highlightLines);
+      const body = lines.map((line, index) => {
+        const number = String(index + 1).padStart(String(lines.length).length);
+        const tokens = line.map(run => {
+          const italic = run.italic ? ";font-style:italic" : "";
+          const bold = run.bold ? ";font-weight:bold" : "";
+          return `<span style="color:#${run.color}${italic}${bold}">${e(run.text)}</span>`;
+        }).join("");
+        const row = `<span class="ln">${number} </span>${tokens}`;
+        return highlighted.has(index + 1) ? `<mark>${row}</mark>` : row;
+      }).join("\n");
+      block = `<pre class="source">${e(code.filename)}\n${body}</pre>`;
+    } else if (svg) {
+      block = '<img alt="Mermaid" src="' + e(svgImage(svg)) + '">';
+    } else if (s.layout === "architecture" && s.mermaid) {
+      block = '<pre>' + e(s.mermaid) + '</pre>';
+    }
     const cards = slideCards(s).map(card => {
       const delta = "delta" in card ? '<small>' + e(card.delta) + '</small>' : "";
       return '<article><b>' + e(card.title) + '</b><div>' + e(card.body) + '</div>' + delta + '</article>';
@@ -44,7 +60,7 @@ section{display:flex;align-items:center;gap:3vw;min-height:94vh;padding:5vw}
 [hidden],.embed footer{display:none}main{flex:1;min-width:0}b,small{color:${t.accent}}h1{font-size:2em;margin:.25em 0}
 .cover h1{font-size:3em}p{color:${t.muted}}.body,.cards{display:flex;gap:1em}.cards{flex:1;flex-wrap:wrap}
 article,pre,aside{background:${t.surface};border:1px solid ${t.border};border-radius:.7em;padding:1em;white-space:pre-wrap}
-mark{background:${t.accentSoft};color:inherit}article{flex:1 1 40%}article div{margin-top:.5em}.metrics article{flex-basis:18%}.metrics article div{font-size:1.6em;font-weight:bold}
+.source{white-space:pre;overflow-wrap:normal}.ln{color:#9AA4B2}mark{background:#163547;color:inherit}mark .ln{color:${t.accent}}article{flex:1 1 40%}article div{margin-top:.5em}.metrics article{flex-basis:18%}.metrics article div{font-size:1.6em;font-weight:bold}
 img,pre{width:58%;object-fit:contain;max-height:65vh}pre{background:${t.codeBg};color:#f0f6fc;overflow:auto;font: .8em/1.5 monospace;margin:0}
 .photo{width:22%}aside{position:fixed;bottom:6vh;left:5vw;right:5vw;max-height:40vh;overflow:auto}
 footer{position:fixed;bottom:0;background:${t.bg};width:100%;display:flex;align-items:center;gap:1em;padding:.5em 5vw}

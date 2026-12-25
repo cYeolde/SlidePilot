@@ -13,7 +13,7 @@ import {
 } from "../../src/engine/schema";
 import { SAMPLE_DECKS, cloneSampleDeck } from "../../src/engine/sampleDecks";
 
-describe("SpecDeck schema & design contracts", () => {
+describe("SlidePilot schema & design contracts", () => {
   it("validates all 3 built-in sample decks cleanly", () => {
     expect(SAMPLE_DECKS).toHaveLength(3);
     for (const deck of SAMPLE_DECKS) {

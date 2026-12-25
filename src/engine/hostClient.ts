@@ -61,11 +61,11 @@ interface Runtime {
 
 function request(req: LlmRequest) {
   if (!Number.isSafeInteger(req.maxTokens) || req.maxTokens <= 0) throw new Error("maxTokens 无效");
-  // CLI fixture 匹配器优先读取顶层 content，messages 数组会被转成 [object Object]。
-  const local = typeof location !== "undefined" && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
   return {
-    ...req, thinking: false as const,
-    ...(local && { content: req.messages[0].content })
+    messages: req.messages,
+    maxTokens: req.maxTokens,
+    temperature: req.temperature,
+    thinking: false as const
   };
 }
 
@@ -142,9 +142,17 @@ export function createHostClientFromRuntime(runtime: Runtime, putBytes: (url: st
     },
     async storageGet(key) {
       const raw = await runtime.call("storage", "get", { key });
-      if (raw && typeof raw === "object" && "exists" in raw) {
-        const res = z.object({ exists: z.boolean(), value: z.unknown() }).parse(raw);
-        return res.exists ? res.value : undefined;
+      if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+        if ("exists" in raw) {
+          const res = z.object({ exists: z.boolean(), value: z.unknown() }).parse(raw);
+          return res.exists ? res.value : undefined;
+        }
+        if ("value" in raw && Object.keys(raw).every(k => [
+          "value", "key", "etag", "size_bytes", "metadata", "tags", "created_at", "updated_at", "ttl_seconds", "version"
+        ].includes(k))) {
+          const val = (raw as { value: unknown }).value;
+          return val ?? undefined;
+        }
       }
       return raw ?? undefined;
     },
@@ -185,7 +193,7 @@ export function createStandaloneMockClient(): AnnaHostClient {
     const prompt = request(req).messages[0].content;
     const input: unknown = JSON.parse(prompt.slice(prompt.lastIndexOf("\n") + 1));
     let text: string;
-    if (prompt.startsWith("SpecDeck:outline")) {
+    if (prompt.startsWith("SlidePilot:outline")) {
       const { topic, slideCount } = z.object({
         topic: z.string().min(1), slideCount: z.number().int().min(2).max(15)
       }).parse(input);
@@ -195,7 +203,7 @@ export function createStandaloneMockClient(): AnnaHostClient {
           layout, summary: `介绍${topic.slice(0, 80)}的${layout}设计` };
       });
       text = JSON.stringify({ title: topic.slice(0, 120), outline });
-    } else if (prompt.startsWith("SpecDeck:slides")) {
+    } else if (prompt.startsWith("SlidePilot:slides")) {
       text = z.object({ outline: OutlineItemSchema.array() }).parse(input).outline.map(item =>
         JSON.stringify({ ...createEmptySlide(item.layout, item.id), title: item.title, notes: item.summary })
       ).join("\n");

@@ -1,3 +1,4 @@
+import { codeLanguageLabel, tokenizeCodeLines } from "./codeHighlighter";
 import PptxGenJS from "pptxgenjs";
 import { THEME_TOKENS, type Deck, type Slide } from "./schema";
 
@@ -77,10 +78,47 @@ export async function buildPptxBytes(deck: Deck, assets: {
         const factor = Math.min((left - .3) / png.width, 3.3 / png.height);
         const w = png.width * factor, h = png.height * factor;
         page.addImage({ data: png.dataUrl, x: .4 + (left-w)/2, y: 3.45-h/2, w, h });
-      } else {
-        const code = s.layout === "code" ? s.code : undefined;
-        text(code?.filename || code?.language || "Mermaid", .6, 1.8, left-.4, .3, 12, "#A5D8FF", true);
-        text(code?.snippet ?? s.mermaid ?? "", .6, 2.2, left-.4, 2.85, 12, "#F0F6FC", false, "Consolas");
+      } else if (s.layout === "code" && s.code) {
+        const code = s.code;
+        const label = codeLanguageLabel(code.language);
+        text(code.filename || "untitled", .54, 1.72, left - 1.12, .29, 10, "#A5D8FF", true, "Menlo");
+        page.addText(label, {
+          x: left - .48, y: 1.74, w: .72, h: .24, margin: 0, align: "center", valign: "middle",
+          fontSize: 9, bold: true, color: "E6EDF3", fill: { color: "163547" }, fit: "shrink"
+        });
+        page.addShape(pptx.ShapeType.line, {
+          x: .54, y: 2.08, w: left - .28, h: 0, line: { color: color(t.border), width: .6 }
+        });
+
+        const lines = tokenizeCodeLines(code.snippet, code.language);
+        const digits = String(lines.length).length;
+        const highlighted = new Set(code.highlightLines);
+        let longest = 0;
+        const runs = lines.flatMap((line, index) => {
+          const active = highlighted.has(index + 1);
+          const number = String(index + 1).padStart(digits);
+          const prefix = (active ? "▎" : " ") + number + " ";
+          const width = line.reduce((sum, run) => sum + Array.from(run.text).length, prefix.length);
+          longest = Math.max(longest, width);
+          const highlight = active ? "163547" : undefined;
+          return [
+            { text: prefix, options: { color: active ? color(t.accent) : "9AA4B2", highlight } },
+            ...line.map(({ text, ...style }, i) => ({
+              text, options: { ...style, highlight, breakLine: i === line.length - 1 }
+            }))
+          ];
+        });
+        const preferred = lines.length <= 11 ? 10.5 : lines.length <= 15 ? 9.5 : 8.5;
+        const fontSize = Math.max(6, Math.min(preferred, (left - .28) * 72 / (.62 * longest),
+          2.98 * 72 / (1.25 * lines.length)));
+        page.addText(runs, {
+          x: .54, y: 2.16, w: left - .28, h: 2.98, valign: "top", fontFace: "Menlo",
+          fontSize, lineSpacing: fontSize * 1.22, paraSpaceBefore: 0, paraSpaceAfter: 0,
+          margin: 0, fit: "shrink"
+        });
+      } else if (s.layout === "architecture") {
+        text("Mermaid", .6, 1.8, left-.4, .3, 12, "#A5D8FF", true);
+        text(s.mermaid ?? "", .6, 2.2, left-.4, 2.85, 12, "#F0F6FC", false, "Consolas");
       }
     }
     const cards = slideCards(s);

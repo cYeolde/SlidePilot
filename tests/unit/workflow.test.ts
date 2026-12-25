@@ -1,13 +1,13 @@
 import { expect, it, vi } from "vitest";
 import { createStandaloneMockClient, createHostClientFromRuntime } from "../../src/engine/hostClient";
-import { SpecDeckWorkflow } from "../../src/engine/workflow";
+import { SlidePilotWorkflow } from "../../src/engine/workflow";
 
 const input = { topic: "网关", scenario: "rfc" as const, slideCount: 9 };
 
 it("并发防重、停止保留已生成页、单页微调与预算", async () => {
   const host = createStandaloneMockClient();
   const stream = vi.spyOn(host, "llmStream");
-  const flow = new SpecDeckWorkflow(host);
+  const flow = new SlidePilotWorkflow(host);
   const task = flow.generateOutline(input);
   await expect(flow.generateOutline(input)).rejects.toThrow("进行中");
   const outline = await task;
@@ -31,7 +31,7 @@ it("终结帧省略文本时保留 token，计入 CU 并标记截断", async () 
       }
     }
   });
-  const flow = new SpecDeckWorkflow(host);
+  const flow = new SlidePilotWorkflow(host);
   const result = await flow.generateSlides({ scenario: "rfc", title: "RFC", outline: [
     { id: "a", title: "页", layout: "cover", summary: "摘要" }
   ] });
@@ -43,7 +43,7 @@ it("终结帧省略文本时保留 token，计入 CU 并标记截断", async () 
 it("普通错误不重试，释放锁", async () => {
   const host = createStandaloneMockClient();
   const stream = vi.spyOn(host, "llmStream").mockRejectedValueOnce(new Error("失败"));
-  const flow = new SpecDeckWorkflow(host);
+  const flow = new SlidePilotWorkflow(host);
   await expect(flow.generateOutline(input)).rejects.toThrow("失败");
   expect(stream).toHaveBeenCalledTimes(1);
   expect((await flow.generateOutline(input)).outline).toHaveLength(9);

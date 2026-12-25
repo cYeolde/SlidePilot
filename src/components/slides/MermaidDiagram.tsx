@@ -1,7 +1,9 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { TriangleAlert } from "lucide-react";
 import type { ThemeTokens } from "../../engine/schema";
 import { getCachedMermaid, renderMermaid, type MermaidResult } from "./mermaidRenderer";
+
+export const OnFixMermaid = createContext<(() => void) | undefined>(undefined);
 
 interface MermaidDiagramProps {
   code: string;
@@ -18,6 +20,7 @@ interface MermaidDiagramProps {
  * structured fallback panel with the source, never breaking the canvas.
  */
 export function MermaidDiagram({ code, theme, maxUpscale = 1.35, debounceMs = 260 }: MermaidDiagramProps) {
+  const fix = useContext(OnFixMermaid);
   const source = code.trim();
   const [result, setResult] = useState<MermaidResult | undefined>(() =>
     source ? getCachedMermaid(source, theme) : undefined
@@ -91,7 +94,8 @@ export function MermaidDiagram({ code, theme, maxUpscale = 1.35, debounceMs = 26
         </header>
         <p>{result.error.split("\n").filter(Boolean).slice(0, 2).join(" · ")}</p>
         <pre>{source}</pre>
-        <footer>Mermaid fallback · 修正源码后自动重绘（Phase 2 可一键 AI 修复）</footer>
+        <footer>修正源码后自动重绘
+          {fix && <button type="button" className="ui-btn ui-btn-secondary ml-3" onClick={fix}>✨ 用 AI 修复语法</button>}</footer>
       </div>
     );
   } else {

@@ -1,5 +1,5 @@
 /*
- * SpecDeck — 1280×720 slide layout system
+ * SlidePilot — 1280×720 slide layout system
  * Every value here is in fixed design pixels; the outer ScaledStage applies
  * a single uniform transform, so these numbers map 1:1 to PPTX (1in = 128px).
  * Text that may grow (bullets / code / comparison / timeline) multiplies its

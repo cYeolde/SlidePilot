@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { LAYOUT_META, OutlineResponseSchema, SlideLayoutSchema, type Deck, type OutlineItem, type OutlineResponse, type Slide } from "../../engine/schema";
 import { newSlideId } from "../../app/deckActions";
-import type { SpecDeckWorkflow } from "../../engine/workflow";
+import type { SlidePilotWorkflow } from "../../engine/workflow";
 import { useToast } from "./Toast";
 
 interface Props {
@@ -9,7 +9,7 @@ interface Props {
   scenario: Deck["scenario"];
   theme: Deck["theme"];
   rawInput: string;
-  workflow: SpecDeckWorkflow;
+  workflow: SlidePilotWorkflow;
   create: (deck: Deck) => void;
   back: () => void;
 }

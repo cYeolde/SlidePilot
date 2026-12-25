@@ -1,4 +1,6 @@
-import { expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, vi, expect, it } from "vitest";
 import { SAMPLE_DECKS } from "../../src/engine/sampleDecks";
 import { buildShareHtml } from "../../src/engine/shareBuilder";
 
@@ -20,4 +22,67 @@ it("转义标题、备注、代码和图表载荷", () => {
   expect(html).toContain("&lt;script&gt;");
   expect(html).not.toContain(payload);
   expect(html.match(/<script>/g)).toHaveLength(1);
+});
+
+import { renderDeckVisualAssets } from "../../src/components/slides/svgToPng";
+import { MermaidDiagram, OnFixMermaid } from "../../src/components/slides/MermaidDiagram";
+import { THEME_TOKENS } from "../../src/engine/schema";
+
+vi.mock("../../src/components/slides/mermaidRenderer", () => ({
+  getCachedMermaid: () => ({ ok: false, error: "syntax" }),
+  renderMermaid: async () => ({ ok: false, error: "syntax" })
+}));
+
+afterEach(() => vi.unstubAllGlobals());
+
+it("错误卡片仅在提供修复回调时显示按钮，渲染不触发微调", () => {
+  const fix = vi.fn();
+  const diagram = createElement(MermaidDiagram, { code: "bad", theme: THEME_TOKENS.obsidian });
+  expect(renderToStaticMarkup(diagram)).not.toContain("用 AI 修复语法");
+  const html = renderToStaticMarkup(createElement(OnFixMermaid.Provider, { value: fix }, diagram));
+  expect(html).toContain("用 AI 修复语法");
+  expect(html).not.toContain("Phase 2");
+  expect(fix).not.toHaveBeenCalled();
+});
+
+it("分享保留内联图，转换 HTTPS 配图并跳过跨域失败", async () => {
+  const deck = structuredClone(SAMPLE_DECKS[0]);
+  deck.slides = deck.slides.slice(0, 3);
+  const [inline, remote, blocked] = deck.slides;
+  for (const slide of deck.slides) {
+    slide.image = { r2Key: slide.id, prompt: "图", aspectRatio: "16:9" };
+  }
+  const fetch = vi.fn().mockResolvedValueOnce(new Response(new Blob(["x"], { type: "image/png" })))
+    .mockRejectedValueOnce(new TypeError("CORS"));
+  vi.stubGlobal("fetch", fetch);
+  vi.stubGlobal("FileReader", class {
+    result = "";
+    onload?: () => void;
+    async readAsDataURL(blob: Blob) {
+      this.result = "data:" + blob.type + ";base64," + btoa(await blob.text());
+      this.onload?.();
+    }
+  });
+  const data = "data:image/gif;base64,AA==";
+  const assets = await renderDeckVisualAssets(deck, {
+    [inline.id]: data, [remote.id]: "https://mock.invalid/ok", [blocked.id]: "https://mock.invalid/error"
+  });
+  expect(fetch).toHaveBeenCalledTimes(2);
+  expect(assets.imageUrls[inline.id]).toBe(data);
+  expect(assets.imageUrls[blocked.id]).toBeUndefined();
+  const html = buildShareHtml(deck, assets);
+  expect(html).toContain(data);
+  expect(html).toContain("data:image/png;base64,eA==");
+  expect(html).not.toContain("mock.invalid");
+});
+
+it("代码页逐 token 转义脚本并保留颜色、行号和行高亮", () => {
+  const deck = structuredClone(SAMPLE_DECKS[0]);
+  const slide = deck.slides.find(s => s.layout === "code")!;
+  slide.code = { language: "js", snippet: 'const x = "<script>alert(1)</script>";', highlightLines: [1] };
+  const html = buildShareHtml(deck);
+  expect(html).toContain('<mark><span class="ln">1 </span>');
+  expect(html).toContain('style="color:#FF7B72">const');
+  expect(html).toContain('style="color:#A5D6FF">&quot;&lt;script&gt;');
+  expect(html).not.toContain("<script>alert");
 });

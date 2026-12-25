@@ -1,9 +1,9 @@
 {
-  "name": "specdeck-anna-app",
+  "name": "slidepilot-anna-app",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "SpecDeck — AI-native technical slide studio for the Anna App platform",
+  "description": "SlidePilot — AI-native slide studio for the Anna App platform",
   "scripts": {
     "dev:vite": "vite",
     "build": "tsc --noEmit && vite build",

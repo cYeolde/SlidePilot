@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 import manifest from "../../manifest.json";
 import { createHostClientFromRuntime } from "../../src/engine/hostClient";
 import { DeckStorageRepo } from "../../src/engine/storageRepo";
-import { SpecDeckWorkflow } from "../../src/engine/workflow";
+import { SlidePilotWorkflow } from "../../src/engine/workflow";
 import { SAMPLE_DECKS } from "../../src/engine/sampleDecks";
 
 it("manifest 宿主存储、入口事件和 complete 降级链路", async () => {
@@ -29,9 +29,13 @@ it("manifest 宿主存储、入口事件和 complete 降级链路", async () => 
   expect(await host.storageGet("missing")).toBeUndefined();
   harness.mock("storage.get", () => ({ exists: true, value: false }));
   expect(await host.storageGet("flag")).toBe(false);
+  harness.mock("storage.get", () => ({ value: null }));
+  expect(await host.storageGet("legacy-missing")).toBeUndefined();
+  harness.mock("storage.get", () => ({ value: ["ok"] }));
+  expect(await host.storageGet("legacy-list")).toEqual(["ok"]);
 
   harness.mock("llm.stream", () => { throw Object.assign(new Error("旧宿主"), { code: -32601 }); });
-  const flow = new SpecDeckWorkflow(createHostClientFromRuntime({
+  const flow = new SlidePilotWorkflow(createHostClientFromRuntime({
     ...runtime,
     llm: {
       ...runtime.llm,
@@ -47,7 +51,17 @@ it("manifest 宿主存储、入口事件和 complete 降级链路", async () => 
   expect(pages.slides).toHaveLength(5);
   await flow.refineSlide({ deckTitle: deck.title, slide: pages.slides[0], instruction: "精简" });
   expect(flow.usage.totalCU).toBe(3);
-  expect(calls.byNs("llm.stream")).toHaveLength(3);
+  for (const method of ["llm.stream", "llm.complete"]) {
+    const requests = calls.byNs(method);
+    expect(requests).toHaveLength(3);
+    for (const { args } of requests) {
+      if (!args || typeof args !== "object" || !("maxTokens" in args)) throw new Error("请求格式错误");
+      expect(Object.keys(args).sort()).toEqual(["maxTokens", "messages", "temperature", "thinking"]);
+      expect(args).toMatchObject({ thinking: false });
+      expect(Number.isInteger(args.maxTokens)).toBe(true);
+      expect(args.maxTokens).toBeGreaterThan(0);
+    }
+  }
   expect(calls.byNs("llm.complete").map(c => c.args)).toMatchObject(
     [900, 3600, 1000].map(maxTokens => ({ maxTokens, thinking: false }))
   );
@@ -57,7 +71,7 @@ it("CLI fixture 可用于流式大纲、造页、截断与微调", async () => {
   const lines = readFileSync("fixtures/replies.jsonl", "utf8").trim().split("\n");
   const fixtures = lines.map(line => JSON.parse(line));
   const { runtime } = await mountBundle({ manifest });
-  const flow = new SpecDeckWorkflow(createHostClientFromRuntime({
+  const flow = new SlidePilotWorkflow(createHostClientFromRuntime({
     ...runtime,
     llm: {
       ...runtime.llm,
@@ -74,7 +88,7 @@ it("CLI fixture 可用于流式大纲、造页、截断与微调", async () => {
   const outline = await flow.generateOutline({ topic: "订单", scenario, slideCount: 5 });
   const pages = await flow.generateSlides({ ...outline, scenario });
   expect(pages.slides.map(s => s.layout)).toEqual(["cover", "architecture", "code", "metrics", "comparison"]);
-  const partial = await flow.generateSlides({ ...outline, scenario, rawInput: "SpecDeck:slides:truncated" });
+  const partial = await flow.generateSlides({ ...outline, scenario, rawInput: "SlidePilot:slides:truncated" });
   expect(partial.truncated).toBe(true);
   expect(partial.slides).toHaveLength(1);
   expect((await flow.refineSlide({ deckTitle: outline.title, slide: pages.slides[0], instruction: "补充" })).notes).toContain("重复请求");
