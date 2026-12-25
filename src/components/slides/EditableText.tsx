@@ -10,12 +10,14 @@ interface EditableTextProps {
   className?: string;
   style?: CSSProperties;
   render?: (value: string) => ReactNode;
+  /** Default "click" on structured templates; "dblclick" on freeform (where single-click drags). */
+  trigger?: "click" | "dblclick";
 }
 
 /**
- * In workspace stage (when SlideEditContext is present), double-clicking switches
- * to an inline input/textarea with inherited typography. In PresenterMode and
- * thumbnails it renders as pure read-only text with zero extra DOM overhead.
+ * In workspace stage (when SlideEditContext is present), clicking (or double-clicking
+ * on freeform elements) switches to an inline input/textarea with inherited typography.
+ * In PresenterMode and thumbnails it renders as pure read-only text.
  */
 export function EditableText({
   value,
@@ -25,7 +27,8 @@ export function EditableText({
   maxLength = 200,
   className,
   style,
-  render
+  render,
+  trigger = "click"
 }: EditableTextProps) {
   const edit = useContext(SlideEditContext);
   const [editing, setEditing] = useState(false);
@@ -43,7 +46,7 @@ export function EditableText({
     }
   }, [editing]);
 
-  const content = value ? (render ? render(value) : value) : <span className="sd-placeholder">{placeholder ?? "双击编辑"}</span>;
+  const content = value ? (render ? render(value) : value) : <span className="sd-placeholder">{placeholder ?? "点击编辑"}</span>;
 
   if (!edit) {
     return <span className={className} style={style}>{content}</span>;
@@ -56,6 +59,12 @@ export function EditableText({
     } else if (!save) {
       setDraft(value);
     }
+  }
+
+  function startEditing(e: React.MouseEvent) {
+    e.stopPropagation();
+    setDraft(value);
+    setEditing(true);
   }
 
   if (editing) {
@@ -117,19 +126,11 @@ export function EditableText({
 
   return (
     <span
-      className={className}
-      title="双击直接编辑"
-      style={{
-        cursor: "text",
-        borderRadius: 4,
-        transition: "box-shadow 120ms ease",
-        ...style
-      }}
-      onDoubleClick={e => {
-        e.stopPropagation();
-        setDraft(value);
-        setEditing(true);
-      }}
+      className={`sd-editable ${className ?? ""}`}
+      title={trigger === "click" ? "点击直接编辑" : "双击直接编辑"}
+      style={style}
+      onClick={trigger === "click" ? startEditing : undefined}
+      onDoubleClick={trigger === "dblclick" ? startEditing : undefined}
     >
       {content}
     </span>

@@ -183,6 +183,7 @@ export function FreeformSlide({ slide, theme }: Props) {
             {el.kind === "text" && (
               <EditableText
                 value={el.text ?? ""}
+                trigger="dblclick"
                 multiline
                 maxLength={2000}
                 placeholder="双击输入文本"
@@ -202,6 +203,7 @@ export function FreeformSlide({ slide, theme }: Props) {
                 >
                   <EditableText
                     value={el.title ?? ""}
+                    trigger="dblclick"
                     maxLength={120}
                     placeholder="卡片标题"
                     onCommit={title => updateElement(el.id, { title })}
@@ -210,6 +212,7 @@ export function FreeformSlide({ slide, theme }: Props) {
                 <div style={{ flex: 1, overflow: "hidden", color: theme.fg, fontSize: el.fontSize }}>
                   <EditableText
                     value={el.text ?? ""}
+                    trigger="dblclick"
                     multiline
                     maxLength={2000}
                     placeholder="双击输入卡片内容"

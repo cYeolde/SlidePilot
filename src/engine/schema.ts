@@ -523,64 +523,251 @@ export function createEmptySlide(layout: SlideLayout, id: string): Slide {
   }
 }
 
-export function slideToFreeformElements(slide: Slide): FreeformElement[] {
-  const out: FreeformElement[] = [
-    {
-      id: `${slide.id}-ff-title`,
-      kind: "text",
-      x: 72,
-      y: 56,
-      w: 1136,
-      h: 76,
-      text: slide.title,
-      fontSize: 42,
-      bold: true,
-      align: "left",
-      radius: 8
-    }
-  ];
+export function slideToFreeformElements(
+  slide: Slide,
+  extra?: { mermaidPng?: string; theme?: ThemeTokens }
+): FreeformElement[] {
+  const out: FreeformElement[] = [];
+  const isCover = slide.layout === "cover";
+  out.push({
+    id: `${slide.id}-ff-title`,
+    kind: "text",
+    x: 72,
+    y: isCover ? 200 : 48,
+    w: 1136,
+    h: isCover ? 112 : 68,
+    text: slide.title,
+    fontSize: isCover ? 56 : 40,
+    bold: true,
+    align: "left",
+    radius: 8
+  });
+
   if (slide.subtitle) {
     out.push({
       id: `${slide.id}-ff-sub`,
       kind: "text",
       x: 72,
-      y: 136,
+      y: isCover ? 336 : 120,
       w: 1080,
-      h: 48,
+      h: 52,
       text: slide.subtitle,
-      fontSize: 22,
+      fontSize: isCover ? 24 : 20,
       bold: false,
       align: "left",
       radius: 8
     });
   }
-  const bullets = (slide.bullets ?? []).filter(b => b.trim());
-  bullets.slice(0, 4).forEach((text, i) => {
-    const col = i % 2;
-    const row = Math.floor(i / 2);
+
+  if (slide.layout === "metrics" && slide.metrics?.length) {
+    const items = slide.metrics.slice(0, 4);
+    const gap = 20;
+    const cardW = Math.floor((1136 - gap * (items.length - 1)) / items.length);
+    items.forEach((m, i) => {
+      out.push({
+        id: `${slide.id}-ff-m${i + 1}`,
+        kind: "card",
+        x: 72 + i * (cardW + gap),
+        y: 192,
+        w: cardW,
+        h: 220,
+        title: m.label,
+        text: m.delta ? `${m.value}\n${m.delta}` : m.value,
+        fontSize: 32,
+        bold: true,
+        align: "left",
+        radius: 14
+      });
+    });
+    const notes = (slide.bullets ?? []).filter(b => b.trim());
+    if (notes.length) {
+      out.push({
+        id: `${slide.id}-ff-concl`,
+        kind: "card",
+        x: 72,
+        y: 440,
+        w: 1136,
+        h: 196,
+        title: "核心结论",
+        text: notes.map(n => `• ${n}`).join("\n"),
+        fontSize: 20,
+        bold: false,
+        align: "left",
+        radius: 14
+      });
+    }
+  } else if (slide.layout === "comparison" && slide.comparison) {
+    const c = slide.comparison;
     out.push({
-      id: `${slide.id}-ff-b${i + 1}`,
+      id: `${slide.id}-ff-left`,
       kind: "card",
-      x: 72 + col * 584,
-      y: 208 + row * 212,
+      x: 72,
+      y: 192,
       w: 552,
-      h: 184,
-      title: `要点 ${String(i + 1).padStart(2, "0")}`,
-      text,
+      h: 448,
+      title: c.leftTitle,
+      text: c.leftPoints.map(p => `• ${p}`).join("\n\n"),
       fontSize: 20,
       bold: false,
       align: "left",
       radius: 14
     });
-  });
+    out.push({
+      id: `${slide.id}-ff-right`,
+      kind: "card",
+      x: 656,
+      y: 192,
+      w: 552,
+      h: 448,
+      title: c.rightTitle,
+      text: c.rightPoints.map(p => `✓ ${p}`).join("\n\n"),
+      fontSize: 20,
+      bold: false,
+      align: "left",
+      radius: 14
+    });
+  } else if (slide.layout === "timeline" && slide.timeline?.length) {
+    const steps = slide.timeline.slice(0, 6);
+    const cols = steps.length <= 4 ? steps.length : Math.ceil(steps.length / 2);
+    const rows = Math.ceil(steps.length / cols);
+    const gap = 20;
+    const cardW = Math.floor((1136 - gap * (cols - 1)) / cols);
+    const cardH = rows === 1 ? 360 : 208;
+    steps.forEach((step, i) => {
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+      out.push({
+        id: `${slide.id}-ff-t${i + 1}`,
+        kind: "card",
+        x: 72 + col * (cardW + gap),
+        y: 192 + row * (cardH + gap),
+        w: cardW,
+        h: cardH,
+        title: `${step.step} · ${step.title}`,
+        text: step.detail,
+        fontSize: 18,
+        bold: false,
+        align: "left",
+        radius: 14
+      });
+    });
+  } else if (slide.layout === "code" && slide.code) {
+    const bullets = (slide.bullets ?? []).filter(b => b.trim()).slice(0, 4);
+    out.push({
+      id: `${slide.id}-ff-code`,
+      kind: "card",
+      x: 72,
+      y: 184,
+      w: bullets.length ? 680 : 1136,
+      h: 464,
+      title: slide.code.filename || slide.code.language.toUpperCase(),
+      text: slide.code.snippet,
+      fontSize: 15,
+      bold: false,
+      align: "left",
+      fill: extra?.theme?.codeBg ?? "#0A0E14",
+      radius: 12
+    });
+    const codeCardH = bullets.length ? Math.max(108, Math.floor((464 - 16 * (bullets.length - 1)) / bullets.length)) : 120;
+    bullets.forEach((text, i) => {
+      out.push({
+        id: `${slide.id}-ff-anno${i + 1}`,
+        kind: "card",
+        x: 776,
+        y: 184 + i * (codeCardH + 16),
+        w: 432,
+        h: codeCardH,
+        title: `解读 ${String(i + 1).padStart(2, "0")}`,
+        text,
+        fontSize: 16,
+        bold: false,
+        align: "left",
+        radius: 12
+      });
+    });
+  } else if (slide.layout === "architecture") {
+    const bullets = (slide.bullets ?? []).filter(b => b.trim()).slice(0, 4);
+    if (extra?.mermaidPng) {
+      out.push({
+        id: `${slide.id}-ff-diagram`,
+        kind: "image",
+        x: 72,
+        y: 184,
+        w: bullets.length ? 688 : 1136,
+        h: 464,
+        dataUrl: extra.mermaidPng,
+        alt: "Mermaid 架构图",
+        fontSize: 18,
+        bold: false,
+        align: "left",
+        radius: 12
+      });
+    } else if (slide.mermaid) {
+      out.push({
+        id: `${slide.id}-ff-mermaid`,
+        kind: "card",
+        x: 72,
+        y: 184,
+        w: bullets.length ? 688 : 1136,
+        h: 464,
+        title: "Mermaid 架构源码",
+        text: slide.mermaid,
+        fontSize: 16,
+        bold: false,
+        align: "left",
+        radius: 12
+      });
+    }
+    const archCardH = bullets.length ? Math.max(108, Math.floor((464 - 16 * (bullets.length - 1)) / bullets.length)) : 120;
+    bullets.forEach((text, i) => {
+      out.push({
+        id: `${slide.id}-ff-arch${i + 1}`,
+        kind: "card",
+        x: 784,
+        y: 184 + i * (archCardH + 16),
+        w: 424,
+        h: archCardH,
+        title: `设计要点 ${String(i + 1).padStart(2, "0")}`,
+        text,
+        fontSize: 16,
+        bold: false,
+        align: "left",
+        radius: 12
+      });
+    });
+  } else {
+    const bullets = (slide.bullets ?? []).filter(b => b.trim());
+    const cols = bullets.length <= 3 ? 1 : 2;
+    bullets.slice(0, 6).forEach((text, i) => {
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+      const cardW = cols === 1 ? 1136 : 552;
+      const cardH = cols === 1 ? 132 : 176;
+      out.push({
+        id: `${slide.id}-ff-b${i + 1}`,
+        kind: "card",
+        x: 72 + col * 584,
+        y: 192 + row * (cardH + 20),
+        w: cardW,
+        h: cardH,
+        title: `要点 ${String(i + 1).padStart(2, "0")}`,
+        text,
+        fontSize: 20,
+        bold: false,
+        align: "left",
+        radius: 14
+      });
+    });
+  }
+
   if (slide.image?.dataUrl) {
     out.push({
       id: `${slide.id}-ff-img`,
       kind: "image",
-      x: 760,
-      y: 180,
-      w: 440,
-      h: 280,
+      x: 840,
+      y: 48,
+      w: 360,
+      h: 210,
       dataUrl: slide.image.dataUrl,
       alt: slide.image.caption ?? "图片",
       fontSize: 18,

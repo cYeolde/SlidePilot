@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Copy,
   ImagePlus,
+  Layers,
   Minus,
   Play,
   Plus,
@@ -18,12 +19,13 @@ import {
   Trash2,
   Type
 } from "lucide-react";
-import { THEME_TOKENS, type Deck, type FreeformElement, type Slide } from "../../engine/schema";
+import { slideToFreeformElements, THEME_TOKENS, type Deck, type FreeformElement, type Slide } from "../../engine/schema";
 import { newSlideId } from "../../app/deckActions";
 import { SlideRenderer } from "../slides/SlideRenderer";
 import { ScaledStage } from "../slides/ScaledStage";
 import { SlideEditContext } from "../slides/editContext";
 import { readLocalImageFile } from "../slides/localImage";
+import { renderDeckVisualAssets } from "../slides/svgToPng";
 import { pad2 } from "../slides/themeVars";
 import { useToast } from "./Toast";
 
@@ -292,6 +294,127 @@ function FreeformToolbar({
   );
 }
 
+function StructuredToolbar({
+  deck,
+  slide,
+  patchSlide,
+  onSelectElement
+}: {
+  deck: Deck;
+  slide: Slide;
+  patchSlide: (patch: Partial<Slide>) => void;
+  onSelectElement: (id?: string) => void;
+}) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [converting, setConverting] = useState(false);
+  const notify = useToast();
+  const theme = THEME_TOKENS[deck.theme];
+
+  function addQuickItem() {
+    if (slide.layout === "metrics") {
+      const current = slide.metrics ?? [];
+      if (current.length >= 4) { notify("单页最多 4 个指标卡", { tone: "warn" }); return; }
+      patchSlide({ metrics: [...current, { label: "新指标", value: "99.9%", delta: "+10%", tone: "good" }] });
+    } else if (slide.layout === "timeline") {
+      const current = slide.timeline ?? [];
+      if (current.length >= 6) { notify("单页最多 6 个时间轴节点", { tone: "warn" }); return; }
+      patchSlide({ timeline: [...current, { step: `Phase ${current.length + 1}`, title: "新里程碑", detail: "点击补充阶段说明" }] });
+    } else if (slide.layout === "comparison") {
+      const c = slide.comparison ?? { leftTitle: "方案 A", leftPoints: [], rightTitle: "方案 B", rightPoints: [] };
+      if (c.leftPoints.length >= 6 && c.rightPoints.length >= 6) { notify("对比要点已达上限", { tone: "warn" }); return; }
+      patchSlide({
+        comparison: {
+          ...c,
+          leftPoints: c.leftPoints.length < 6 ? [...c.leftPoints, "新增对比项（点击修改）"] : c.leftPoints,
+          rightPoints: c.rightPoints.length < 6 ? [...c.rightPoints, "新增对比项（点击修改）"] : c.rightPoints
+        }
+      });
+    } else {
+      const current = slide.bullets ?? [];
+      const limit = slide.layout === "bullets" ? 6 : 4;
+      if (current.length >= limit) { notify(`当前版式最多 ${limit} 条要点`, { tone: "warn" }); return; }
+      patchSlide({ bullets: [...current, "新要点（点击直接修改）"] });
+    }
+  }
+
+  async function onUploadImage(file: File) {
+    try {
+      const asset = await readLocalImageFile(file);
+      patchSlide({
+        image: {
+          dataUrl: asset.dataUrl,
+          prompt: `本地图片：${file.name.slice(0, 100)}`,
+          caption: file.name.replace(/\.[^.]+$/, "").slice(0, 120),
+          aspectRatio: asset.aspectRatio
+        }
+      });
+      notify("已插入本地图片（0 CU）");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "图片导入失败", { tone: "warn" });
+    } finally {
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  }
+
+  async function convertToFreeform() {
+    setConverting(true);
+    try {
+      let mermaidPng: string | undefined;
+      if (slide.layout === "architecture" && slide.mermaid) {
+        const assets = await renderDeckVisualAssets({ ...deck, slides: [slide] });
+        mermaidPng = assets.mermaidPngs[slide.id]?.dataUrl;
+      }
+      const elements = slideToFreeformElements(slide, { mermaidPng, theme });
+      patchSlide({ layout: "freeform", elements });
+      onSelectElement(elements[0]?.id);
+      notify("已转为自由画布：现在可任意拖拽、缩放与编辑每个元素");
+    } finally {
+      setConverting(false);
+    }
+  }
+
+  const addLabel =
+    slide.layout === "metrics" ? "指标" :
+    slide.layout === "timeline" ? "节点" :
+    slide.layout === "comparison" ? "对比项" :
+    slide.layout === "cover" ? null : "要点";
+
+  return (
+    <div className="ui-pop mx-auto mt-2.5 flex flex-wrap items-center gap-1.5 px-2.5 py-1" role="toolbar" aria-label="模板快捷编辑栏">
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/png,image/jpeg,image/webp,image/gif"
+        className="hidden"
+        aria-label="为模板页插入本地图片"
+        onChange={e => {
+          const f = e.target.files?.[0];
+          if (f) void onUploadImage(f);
+        }}
+      />
+      <span className="px-1 text-[11.5px] text-[var(--chrome-text-muted)]">点击画布任意文字直接修改</span>
+      <span className="h-4 w-px bg-[var(--chrome-border)]" />
+      {addLabel && (
+        <button type="button" className="ui-btn ui-btn-ghost ui-btn-sm" onClick={addQuickItem}>
+          <Plus />{addLabel}
+        </button>
+      )}
+      <button type="button" className="ui-btn ui-btn-ghost ui-btn-sm" onClick={() => fileRef.current?.click()}>
+        <ImagePlus />本地图片
+      </button>
+      <button
+        type="button"
+        className="ui-btn ui-btn-secondary ui-btn-sm"
+        disabled={converting}
+        title="将本页内容转换为可自由拖拽与缩放的自由画布元素"
+        onClick={() => void convertToFreeform()}
+      >
+        <Layers />{converting ? "转换中…" : "转为自由画布"}
+      </button>
+    </div>
+  );
+}
+
 export function StageArea(props: StageProps & {
   present: () => void;
   notes: (value: string) => void;
@@ -312,13 +435,20 @@ export function StageArea(props: StageProps & {
 
   return (
     <section className="ui-dotgrid flex min-w-0 flex-1 flex-col">
-      {slide.layout === "freeform" && (
+      {slide.layout === "freeform" ? (
         <FreeformToolbar
           slide={slide}
           themeId={props.deck.theme}
           selectedId={props.selectedElementId}
           onSelect={props.onSelectElement}
           patchSlide={props.patchSlide}
+        />
+      ) : (
+        <StructuredToolbar
+          deck={props.deck}
+          slide={slide}
+          patchSlide={props.patchSlide}
+          onSelectElement={props.onSelectElement}
         />
       )}
       <div className="min-h-0 flex-1">
@@ -340,7 +470,7 @@ export function StageArea(props: StageProps & {
       <div className="ui-pop mx-auto my-3 flex h-10 items-center gap-2 px-2">
         <Pager {...props} />
         <span className="ui-counter hidden sm:inline">
-          {slide.layout === "freeform" ? "拖拽移动 · 拖角缩放 · 双击改字" : "双击画布文字直改"}
+          {slide.layout === "freeform" ? "拖拽移动 · 拖角缩放 · 双击改字" : "单击任意文字直改 · 可一键转自由画布"}
         </span>
         <button className="ui-btn ui-btn-ghost" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "收起" : "展开"}备注</button>
         <button className="ui-btn ui-btn-primary" onClick={props.present}><Play />演示 P</button>

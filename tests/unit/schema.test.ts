@@ -45,6 +45,14 @@ describe("SlidePilot schema & design contracts", () => {
     expect(freeform.elements?.length).toBeGreaterThan(0);
     const converted = slideToFreeformElements(SAMPLE_DECKS[0].slides[1]);
     expect(converted.length).toBeGreaterThanOrEqual(2);
+    // Verify metrics, comparison, timeline, code, and architecture convert cleanly
+    for (const layout of ["metrics", "comparison", "timeline", "code", "architecture"] as const) {
+      const sample = createEmptySlide(layout, `s-${layout}`);
+      const els = slideToFreeformElements(sample, {
+        mermaidPng: "data:image/png;base64,iVBORw0KGgo="
+      });
+      expect(els.length).toBeGreaterThanOrEqual(2);
+    }
     expect(SlideImageSchema.parse({
       dataUrl: "data:image/png;base64,iVBORw0KGgo=",
       prompt: "本地截图",

@@ -995,3 +995,38 @@
   color: var(--s-muted);
   overflow-wrap: anywhere;
 }
+
+/* Interactive stage inline-edit affordances (workspace only) */
+.sd-editable {
+  cursor: text;
+  border-radius: 4px;
+  outline: 1.5px dashed transparent;
+  outline-offset: 2px;
+  transition: outline-color 120ms ease, background-color 120ms ease;
+}
+.sd-editable:hover {
+  outline-color: rgba(59, 130, 246, 0.58);
+  background: rgba(59, 130, 246, 0.08);
+}
+.sd-inline-pill {
+  padding: 5px 11px;
+  border-radius: 7px;
+  border: 1px solid rgba(59, 130, 246, 0.45);
+  background: rgba(15, 23, 42, 0.88);
+  color: #E2E8F0;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 120ms ease, opacity 120ms ease;
+}
+.sd-inline-pill:hover {
+  background: #2563EB;
+  color: #FFFFFF;
+}
+.sd-hover-reveal {
+  opacity: 0.72;
+}
+.sd-card:hover .sd-hover-reveal,
+.sd-hover-reveal:hover {
+  opacity: 1;
+}
