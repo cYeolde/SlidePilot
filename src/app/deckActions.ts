@@ -1,5 +1,6 @@
 import {
   createEmptySlide,
+  slideToFreeformElements,
   type Deck,
   type Slide,
   type SlideLayout,
@@ -39,6 +40,10 @@ function touch(deck: Deck, slides: Slide[] = deck.slides, extra: Partial<Deck> =
 export function morphSlide(slide: Slide, layout: SlideLayout): Slide {
   if (slide.layout === layout) return slide;
   const blank = createEmptySlide(layout, slide.id);
+  const elements =
+    layout === "freeform"
+      ? (slide.elements && slide.elements.length > 0 ? slide.elements : slideToFreeformElements(slide))
+      : slide.elements;
   return {
     ...blank,
     ...slide,
@@ -50,7 +55,8 @@ export function morphSlide(slide: Slide, layout: SlideLayout): Slide {
     code: slide.code ?? blank.code,
     metrics: slide.metrics ?? blank.metrics,
     comparison: slide.comparison ?? blank.comparison,
-    timeline: slide.timeline ?? blank.timeline
+    timeline: slide.timeline ?? blank.timeline,
+    elements
   };
 }
 

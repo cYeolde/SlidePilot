@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { StageScaleContext } from "./editContext";
 import { SLIDE_H, SLIDE_W } from "./themeVars";
 
 interface ScaledStageProps {
@@ -79,7 +80,9 @@ export function ScaledStage({
             transformOrigin: "0 0"
           }}
         >
-          {children}
+          <StageScaleContext.Provider value={scale || 1}>
+            {children}
+          </StageScaleContext.Provider>
         </div>
       </div>
     </div>

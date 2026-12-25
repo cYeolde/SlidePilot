@@ -1,4 +1,4 @@
-import { ChartColumn, Columns2, CodeXml, ListOrdered, Milestone, Network, Presentation, type LucideProps } from "lucide-react";
+import { ChartColumn, Columns2, CodeXml, Layers, ListOrdered, Milestone, Network, Presentation, type LucideProps } from "lucide-react";
 import type { ComponentType } from "react";
 import type { SlideLayout } from "../../engine/schema";
 
@@ -9,7 +9,8 @@ const ICONS: Record<SlideLayout, ComponentType<LucideProps>> = {
   code: CodeXml,
   metrics: ChartColumn,
   comparison: Columns2,
-  timeline: Milestone
+  timeline: Milestone,
+  freeform: Layers
 };
 
 export function LayoutIcon({ layout, ...props }: { layout: SlideLayout } & LucideProps) {

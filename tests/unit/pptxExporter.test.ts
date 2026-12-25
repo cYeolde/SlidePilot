@@ -52,3 +52,27 @@ it("原生文本保留行号、语法色、逐 token 底色和 Mermaid 降级源
   expect(xml).toContain(" 2 ");
   expect(await zip.file("ppt/slides/slide2.xml")!.async("string")).toContain("Mermaid");
 });
+
+it("自由画布按 1:1 坐标导出原生文本、卡片、形状与本地图片", async () => {
+  const png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+  const deck = structuredClone(SAMPLE_DECKS[0]);
+  deck.slides = [{
+    id: "ff-slide",
+    layout: "freeform",
+    title: "自由画布测试页",
+    notes: "自由画布备注",
+    elements: [
+      { id: "e1", kind: "text", x: 128, y: 64, w: 640, h: 64, text: "手工自由标题", fontSize: 36, bold: true, align: "left", radius: 8 },
+      { id: "e2", kind: "card", x: 128, y: 160, w: 480, h: 200, title: "自由卡片", text: "支持拖拽缩放", fontSize: 20, bold: false, align: "left", radius: 12 },
+      { id: "e3", kind: "shape", x: 640, y: 160, w: 200, h: 120, fontSize: 18, bold: false, align: "left", radius: 14, fill: "#161B22", borderColor: "#58A6FF" },
+      { id: "e4", kind: "image", x: 640, y: 300, w: 320, h: 180, dataUrl: png, alt: "本地图", fontSize: 18, bold: false, align: "left", radius: 10 }
+    ]
+  }];
+  const zip = await JSZip.loadAsync(await buildPptxBytes(deck), { checkCRC32: true });
+  const xml = await zip.file("ppt/slides/slide1.xml")!.async("string");
+  expect(xml).toContain("手工自由标题");
+  expect(xml).toContain("自由卡片");
+  expect(xml).toContain("支持拖拽缩放");
+  expect(xml).toContain("<p:pic>");
+  expect(deckToMarkdown(deck)).toContain("手工自由标题");
+});

@@ -17,6 +17,10 @@ export function slideCards(s: Slide): { title: string; body: string; delta?: str
   if (s.layout === "metrics") return (s.metrics ?? []).map(m => ({
     title: m.label, body: m.value, delta: m.delta, tone: m.tone
   }));
+  if (s.layout === "freeform") return (s.elements ?? [])
+    .filter(el => el.kind === "text" || el.kind === "card")
+    .map(el => ({ title: el.title || (el.kind === "card" ? "卡片" : "文本"), body: el.text ?? "" }))
+    .filter(c => c.title || c.body);
   return (s.bullets ?? []).map((body, i) => ({ title: String(i + 1).padStart(2, "0"), body }));
 }
 
@@ -56,8 +60,66 @@ export async function buildPptxBytes(deck: Deck, assets: {
     const panel = (x: number, y: number, w: number, h: number, fill = t.surface) =>
       page.addShape(pptx.ShapeType.roundRect, { x, y, w, h, rectRadius: 0.12,
         fill: { color: color(fill) }, line: { color: color(t.border), width: 0.7 } });
+    if (s.layout === "freeform") {
+      for (const el of s.elements ?? []) {
+        const x = el.x / 128;
+        const y = el.y / 128;
+        const w = el.w / 128;
+        const h = el.h / 128;
+        const rectRadius = Math.min(0.4, el.radius / 128);
+        if (el.kind === "shape") {
+          page.addShape(pptx.ShapeType.roundRect, {
+            x, y, w, h, rectRadius,
+            fill: { color: color(el.fill ?? t.surface) },
+            line: { color: color(el.borderColor ?? t.border), width: 1 }
+          });
+        } else if (el.kind === "card") {
+          page.addShape(pptx.ShapeType.roundRect, {
+            x, y, w, h, rectRadius,
+            fill: { color: color(el.fill ?? t.surface) },
+            line: { color: color(el.borderColor ?? t.border), width: 0.9 }
+          });
+          const pad = 0.16;
+          if (el.title) {
+            page.addText(el.title, {
+              x: x + pad, y: y + 0.12, w: Math.max(0.2, w - pad * 2), h: 0.34,
+              fontSize: Math.max(10, Math.round(el.fontSize * 0.72)),
+              color: color(el.color ?? t.accent), bold: true, align: el.align,
+              fontFace: "Arial", margin: 0, fit: "shrink", valign: "top"
+            });
+          }
+          if (el.text) {
+            const topOff = el.title ? 0.5 : 0.14;
+            page.addText(el.text, {
+              x: x + pad, y: y + topOff, w: Math.max(0.2, w - pad * 2), h: Math.max(0.2, h - topOff - 0.12),
+              fontSize: Math.max(9, Math.round(el.fontSize * 0.68)),
+              color: color(el.color ?? t.fg), bold: el.bold, align: el.align,
+              fontFace: "Arial", margin: 0, fit: "shrink", valign: "top"
+            });
+          }
+        } else if (el.kind === "text") {
+          if (el.fill) {
+            page.addShape(pptx.ShapeType.roundRect, {
+              x, y, w, h, rectRadius,
+              fill: { color: color(el.fill) },
+              line: el.borderColor ? { color: color(el.borderColor), width: 0.7 } : undefined
+            });
+          }
+          page.addText(el.text ?? "", {
+            x: x + (el.fill ? 0.1 : 0), y: y + (el.fill ? 0.06 : 0),
+            w: Math.max(0.2, w - (el.fill ? 0.2 : 0)), h: Math.max(0.2, h - (el.fill ? 0.12 : 0)),
+            fontSize: Math.max(9, Math.round(el.fontSize * 0.72)),
+            color: color(el.color ?? t.fg), bold: el.bold, align: el.align,
+            fontFace: "Arial", margin: 0, fit: "shrink", valign: "top"
+          });
+        } else if (el.kind === "image" && el.dataUrl) {
+          page.addImage({ data: el.dataUrl, x, y, w, h });
+        }
+      }
+      continue;
+    }
     const cover = s.layout === "cover";
-    const image = s.image && assets.imageDataUrls?.[s.id];
+    const image = s.image && (assets.imageDataUrls?.[s.id] ?? s.image.dataUrl);
     const width = image ? 7 : 9.2;
     if (image) {
       const [a,b] = s.image!.aspectRatio.split(":").map(Number);

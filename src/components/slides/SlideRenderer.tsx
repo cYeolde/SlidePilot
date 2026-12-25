@@ -5,6 +5,9 @@ import { BulletsSlide } from "./BulletsSlide";
 import { CodeSlide } from "./CodeSlide";
 import { ComparisonSlide } from "./ComparisonSlide";
 import { CoverSlide } from "./CoverSlide";
+import { EditableText } from "./EditableText";
+import { SlideEditContext } from "./editContext";
+import { FreeformSlide } from "./FreeformSlide";
 import { MetricsSlide } from "./MetricsSlide";
 import { TimelineSlide } from "./TimelineSlide";
 import { pad2, themeVars } from "./themeVars";
@@ -39,24 +42,33 @@ function SlideBody({ slide, theme }: { slide: Slide; theme: ThemeTokens }) {
     case "timeline":
       return <TimelineSlide slide={slide} />;
     case "cover":
+    case "freeform":
       return null;
   }
 }
 
 /**
- * Single dispatcher for all 7 layouts on the fixed 1280×720 canvas.
+ * Single dispatcher for all 8 layouts on the fixed 1280×720 canvas.
  * Pure function of (slide, theme, ctx) — the same tree is reused by the
- * editor stage, outline thumbnails, presenter and (Phase 3) share snapshots.
+ * editor stage, outline thumbnails, presenter and share snapshots.
  */
 export const PreviewUrls = createContext<Record<string, string>>({});
 
 export const SlideRenderer = memo(function SlideRenderer({ slide, theme, ctx }: SlideRendererProps) {
   const style = themeVars(theme);
   const urls = useContext(PreviewUrls);
-  const url = slide.image && urls[slide.image.r2Key];
+  const edit = useContext(SlideEditContext);
+  const url = slide.image && (slide.image.dataUrl ?? (slide.image.r2Key ? urls[slide.image.r2Key] : undefined));
   const preview = url && <img src={url} alt={slide.image?.caption ?? "配图"}
     style={{ position: slide.layout === "cover" ? "absolute" : "static", right: 72, top: 72, width: 156, height: 88,
       objectFit: "contain", borderRadius: 8, zIndex: 2, pointerEvents: "none" }} />;
+  if (slide.layout === "freeform") {
+    return (
+      <div className="sd-slide" data-theme={theme.id} data-layout="freeform" style={{ ...style, padding: 0 }}>
+        <FreeformSlide slide={slide} theme={theme} />
+      </div>
+    );
+  }
   if (slide.layout === "cover") {
     return (
       <div className="sd-slide" data-theme={theme.id} data-layout="cover" style={style}>
@@ -70,9 +82,30 @@ export const SlideRenderer = memo(function SlideRenderer({ slide, theme, ctx }: 
     <div className="sd-slide" data-theme={theme.id} data-layout={slide.layout} style={style}>
       <header className="sd-head">
         <div className="sd-head-main">
-          <div className="sd-eyebrow">{slide.eyebrow || LAYOUT_META[slide.layout].shortLabel}</div>
-          <h2 className="sd-title">{slide.title || <span className="sd-placeholder">未命名幻灯片</span>}</h2>
-          {slide.subtitle ? <p className="sd-lead">{slide.subtitle}</p> : null}
+          <div className="sd-eyebrow">
+            <EditableText
+              value={slide.eyebrow || LAYOUT_META[slide.layout].shortLabel}
+              maxLength={48}
+              onCommit={eyebrow => edit?.patchSlide({ eyebrow })}
+            />
+          </div>
+          <h2 className="sd-title">
+            <EditableText
+              value={slide.title}
+              maxLength={80}
+              placeholder="未命名幻灯片"
+              onCommit={title => edit?.patchSlide({ title: title.trim() || slide.title })}
+            />
+          </h2>
+          {slide.subtitle ? (
+            <p className="sd-lead">
+              <EditableText
+                value={slide.subtitle}
+                maxLength={180}
+                onCommit={subtitle => edit?.patchSlide({ subtitle })}
+              />
+            </p>
+          ) : null}
         </div>
         {preview}
         <div className="sd-page" aria-label={`第 ${ctx.index + 1} 页，共 ${ctx.total} 页`}>
@@ -88,12 +121,4 @@ export const SlideRenderer = memo(function SlideRenderer({ slide, theme, ctx }: 
       </footer>
     </div>
   );
-}, (a, b) =>
-  a.slide === b.slide &&
-  a.theme === b.theme &&
-  a.ctx.index === b.ctx.index &&
-  a.ctx.total === b.ctx.total &&
-  a.ctx.deckTitle === b.ctx.deckTitle &&
-  a.ctx.scenario === b.ctx.scenario &&
-  a.ctx.updatedAt === b.ctx.updatedAt
-);
+});

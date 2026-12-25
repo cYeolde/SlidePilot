@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | `docs/PRD.md` | 产品定位、功能边界（P0/P1/P2）、目标场景与预算 | 需求变更先改 PRD 再动代码 |
 | `docs/SPEC.md` | 数据模型、Prompt Workflow、Anna Host API 契约、导出架构与测试策略 | 接口/Schema 变动必须同步更新 |
-| `docs/DESIGN.md` | 视觉规范、5 套主题 Token、7 种版式规格、Claude 前端交接契约 | 前端视觉深化直接在此迭代 |
+| `docs/DESIGN.md` | 视觉规范、5 套主题 Token、8 种版式规格（7 结构化 + `freeform` 自由画布）、Claude 前端交接契约 | 前端视觉深化直接在此迭代 |
 | `manifest.json` / `app.json` | Anna 平台 `schema: 4` 声明与商店元数据 | 每次修改后必须跑 `anna-app validate --strict` |
 
 ### 推荐协作边界
@@ -95,7 +95,7 @@
 
 ### Phase 5 — 平台发布与最终交付验收（预算 ≤ 15 CU）
 - [ ] 在 Developer Console 补全 Logo、截图与完整 Listing 介绍
-- [ ] 执行 `anna-app apps push` → 在 staging Dashboard 安装工作草稿端到端验收（生成 → 编辑 → 演说 → `.pptx` → 分享链接）
+- [ ] 执行 `anna-app apps push` → 在 staging Dashboard 安装工作草稿端到端验收（已推草稿 `#411` 并安装 `0.0.0-draft` 试用中；已叠加本地多格式文档导入 PDF/DOCX/PPTX/MD/代码、空白手工创建、画布双击直改、本地插图与 `freeform` 自由画布，40/40 自动化测试通过，待最终端到端验收）
 - [ ] 若剩余 CU > 200，可选实测 1 次单页按需 AI 配图并验证刷新重签
 - [ ] 执行 `anna-app apps cut 1.0.0` → `anna-app apps submit-review`（跟踪审核至 `PUBLISHED`）
 - [ ] 推送干净代码到 GitHub，整理交付物：GitHub URL + App Name + Slug + 剩余 CU 截图/说明

@@ -3,12 +3,15 @@ import {
   DeckSchema,
   LAYOUT_META,
   SCENARIO_META,
+  STRUCTURED_LAYOUTS,
+  SlideImageSchema,
   SlideLayoutSchema,
   THEME_TOKENS,
   ThemeIdSchema,
   createEmptySlide,
   deckToMeta,
   sanitizeSlide,
+  slideToFreeformElements,
   type SlideLayout
 } from "../../src/engine/schema";
 import { SAMPLE_DECKS, cloneSampleDeck } from "../../src/engine/sampleDecks";
@@ -25,17 +28,28 @@ describe("SlidePilot schema & design contracts", () => {
     }
   });
 
-  it("covers all 7 slide layouts across sample decks", () => {
+  it("covers all 7 structured slide layouts across sample decks and validates freeform", () => {
     const allLayouts = new Set<SlideLayout>();
     for (const deck of SAMPLE_DECKS) {
       for (const slide of deck.slides) {
         allLayouts.add(slide.layout);
       }
     }
-    for (const layout of SlideLayoutSchema.options) {
+    for (const layout of STRUCTURED_LAYOUTS) {
       expect(allLayouts.has(layout)).toBe(true);
+    }
+    for (const layout of SlideLayoutSchema.options) {
       expect(LAYOUT_META[layout].label.length).toBeGreaterThan(0);
     }
+    const freeform = createEmptySlide("freeform", "ff-1");
+    expect(freeform.elements?.length).toBeGreaterThan(0);
+    const converted = slideToFreeformElements(SAMPLE_DECKS[0].slides[1]);
+    expect(converted.length).toBeGreaterThanOrEqual(2);
+    expect(SlideImageSchema.parse({
+      dataUrl: "data:image/png;base64,iVBORw0KGgo=",
+      prompt: "本地截图",
+      aspectRatio: "16:9"
+    }).dataUrl).toContain("data:image/png");
   });
 
   it("exposes complete theme tokens for all 5 themes and all 4 scenarios", () => {

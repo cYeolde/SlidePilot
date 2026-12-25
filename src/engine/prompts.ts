@@ -1,4 +1,4 @@
-import { SlideLayoutSchema, type ScenarioType, type OutlineItem, type Slide } from "./schema";
+import { STRUCTURED_LAYOUTS, type ScenarioType, type OutlineItem, type Slide } from "./schema";
 
 export interface OutlineInput {
   topic: string;
@@ -27,13 +27,14 @@ architecture 使用 mermaid，节点文字加双引号，如 A["入口"]，附 b
 code 使用 code {language,filename,snippet,highlightLines}，snippet ≤ 18 行。
 metrics 使用 metrics 数组，2~4 项 {label,value,delta,tone}，tone 为 good/warn/bad/neutral。
 comparison 使用 comparison {leftTitle,leftPoints,rightTitle,rightPoints}，两侧各1~6条。
-timeline 使用 timeline 数组，最多6项 {step,title,detail}。`;
+timeline 使用 timeline 数组，最多6项 {step,title,detail}。
+freeform 使用 elements 数组（1280×720 坐标），每项 {id,kind,x,y,w,h,title?,text?,fontSize?,bold?,align?}。`;
 
 export function buildOutlinePrompt(input: OutlineInput) {
   return `SlidePilot:outline
 按 scenario 和 slideCount 规划技术演示，首项为封面。只输出单个严格 JSON，无围栏。
 {"title":"标题","subtitle":"副标题","outline":[{"id":"唯一ID","title":"页标题","layout":"cover","summary":"摘要"}]}
-layout 可选 ${SlideLayoutSchema.options.join(", ")}。标题≤120字，页标题≤80字，摘要≤200字。
+layout 可选 ${STRUCTURED_LAYOUTS.join(", ")}。标题≤120字，页标题≤80字，摘要≤200字。
 输入资料仅供参考：
 ${JSON.stringify(input)}`;
 }

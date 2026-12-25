@@ -1,4 +1,7 @@
+import { useContext } from "react";
 import { SCENARIO_META, type Slide, type ThemeTokens } from "../../engine/schema";
+import { EditableText } from "./EditableText";
+import { SlideEditContext } from "./editContext";
 import type { SlideContext } from "./SlideRenderer";
 import { pad2 } from "./themeVars";
 
@@ -21,6 +24,7 @@ const DECOR_ROWS = 5;
 
 export function CoverSlide({ slide, theme, ctx }: Props) {
   const scenario = SCENARIO_META[ctx.scenario];
+  const edit = useContext(SlideEditContext);
   return (
     <>
       <div className="sd-cover-decor" aria-hidden>
@@ -37,13 +41,33 @@ export function CoverSlide({ slide, theme, ctx }: Props) {
           <i />
           {scenario.englishLabel}
         </span>
-        {slide.eyebrow ? <span className="sd-cover-eyebrow">{slide.eyebrow}</span> : null}
+        {slide.eyebrow ? (
+          <span className="sd-cover-eyebrow">
+            <EditableText value={slide.eyebrow} maxLength={48} onCommit={eyebrow => edit?.patchSlide({ eyebrow })} />
+          </span>
+        ) : null}
       </div>
 
       <div className="sd-cover-main">
-        <h1 className="sd-cover-title">{slide.title || <span className="sd-placeholder">输入演示主题</span>}</h1>
+        <h1 className="sd-cover-title">
+          <EditableText
+            value={slide.title}
+            maxLength={80}
+            placeholder="输入演示主题"
+            onCommit={title => edit?.patchSlide({ title: title.trim() || slide.title })}
+          />
+        </h1>
         <div className="sd-cover-rule" />
-        {slide.subtitle ? <p className="sd-cover-sub">{slide.subtitle}</p> : null}
+        {slide.subtitle || edit ? (
+          <p className="sd-cover-sub">
+            <EditableText
+              value={slide.subtitle ?? ""}
+              maxLength={180}
+              placeholder="双击添加副标题"
+              onCommit={subtitle => edit?.patchSlide({ subtitle })}
+            />
+          </p>
+        ) : null}
       </div>
 
       <dl className="sd-cover-meta">

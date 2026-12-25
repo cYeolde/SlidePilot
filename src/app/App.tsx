@@ -51,6 +51,7 @@ function Studio({ host }: { host: AnnaHostClient }) {
   const [view, setView] = useState<"launcher" | "workspace" | "presenter">("launcher");
   const [activeDeckId, setDeck] = useState(decks[0].id);
   const [activeSlideId, setSlide] = useState(decks[0].slides[0].id);
+  const [selectedElementId, setSelectedElementId] = useState<string>();
   const [sidebarOpen, setSidebar] = useState(true);
   const [modal, setModal] = useState<Action>();
   const deck = decks.find(d => d.id === activeDeckId)!;
@@ -114,7 +115,7 @@ function Studio({ host }: { host: AnnaHostClient }) {
     resolveDeckImageUrls(host, deck).then(result => {
       if (!active) return;
       setUrls(current => ({ ...current, ...Object.fromEntries(deck.slides.flatMap(s =>
-        s.image && result[s.id] ? [[s.image.r2Key, result[s.id]]] : [])) }));
+        s.image?.r2Key && result[s.id] ? [[s.image.r2Key, result[s.id]]] : [])) }));
     }).catch(() => { if (active) notify("配图刷新失败", { tone: "warn" }); });
     return () => { active = false; };
   }, [host, activeDeckId, ready]);
@@ -149,16 +150,18 @@ function Studio({ host }: { host: AnnaHostClient }) {
     flush.current();
     setDeck(project.id);
     setSlide(project.slides[0].id);
+    setSelectedElementId(undefined);
     setView("workspace");
   }
   function dispatch(action: DeckAction) {
     const next = applyDeckAction(deck, action);
     setDecks(list => list.map(d => d.id === deck.id ? next : d));
-    if (action.type === "insert" && next !== deck) setSlide(next.slides[action.afterIndex + 1].id);
-    if (action.type === "duplicate" && next !== deck) setSlide(next.slides[deck.slides.findIndex(s => s.id === action.id) + 1].id);
-    if (action.type === "remove" && action.id === slide.id) setSlide(next.slides[Math.min(index, next.slides.length - 1)].id);
+    if (action.type === "insert" && next !== deck) { setSlide(next.slides[action.afterIndex + 1].id); setSelectedElementId(undefined); }
+    if (action.type === "duplicate" && next !== deck) { setSlide(next.slides[deck.slides.findIndex(s => s.id === action.id) + 1].id); setSelectedElementId(undefined); }
+    if (action.type === "remove" && action.id === slide.id) { setSlide(next.slides[Math.min(index, next.slides.length - 1)].id); setSelectedElementId(undefined); }
+    if (action.type === "changeLayout") setSelectedElementId(undefined);
   }
-  function go(i: number) { if (deck.slides[i]) setSlide(deck.slides[i].id) }
+  function go(i: number) { if (deck.slides[i]) { setSlide(deck.slides[i].id); setSelectedElementId(undefined); } }
   function present() {
     setView("presenter");
     void document.documentElement.requestFullscreen?.()?.catch(() => { });
@@ -172,6 +175,18 @@ function Studio({ host }: { host: AnnaHostClient }) {
         case "arrowright": go(index + 1); break;
         case "p": present(); break;
         case "[": case "]": setSidebar(v => !v); break;
+        case "delete":
+        case "backspace":
+          if (slide.layout === "freeform" && selectedElementId) {
+            dispatch({
+              type: "patchSlide",
+              id: slide.id,
+              patch: { elements: (slide.elements ?? []).filter(el => el.id !== selectedElementId) }
+            });
+            setSelectedElementId(undefined);
+            break;
+          }
+          return;
         default: return;
       }
       e.preventDefault();
@@ -202,7 +217,7 @@ function Studio({ host }: { host: AnnaHostClient }) {
     setDecks(list => list.map(d => d.id === deck.id ? { ...d, share, updatedAt: new Date().toISOString() } : d));
   }
   function updateImage(image: NonNullable<Slide["image"]>, url: string | null, cu: number) {
-    if (url) setUrls(current => ({ ...current, [image.r2Key]: url }));
+    if (url && image.r2Key) setUrls(current => ({ ...current, [image.r2Key!]: url }));
     const usage = workflow.usage;
     workflow.usage = { totalCU: usage.totalCU + cu, entries: [...usage.entries,
       { id: String(usage.entries.length + 1), label: "AI 配图", cu }] };
@@ -220,12 +235,20 @@ function Studio({ host }: { host: AnnaHostClient }) {
       }} onPresent={present} onExport={() => setModal("export")} onShare={() => setModal("share")} />
     <div className="flex min-h-0 flex-1">
       {sidebarOpen && <Sidebar key={deck.id} {...stage} dispatch={dispatch} refine={refine} busy={busy}
+        selectedElementId={selectedElementId} onSelectElement={setSelectedElementId}
         undo={undo && slide.id === undo.after.id && JSON.stringify(slide) === JSON.stringify(undo.after) ? () => {
           dispatch({ type: "replaceSlide", id: slide.id, slide: undo.before });
           setUndo(undefined);
         } : undefined} image={() => setModal("image")} />}
       <OnFixMermaid.Provider value={busy ? undefined : () => refine("请仅修复当前页 Mermaid 图表语法错误，保持原架构意图不变，节点标签用双引号包裹")}>
-        <StageArea {...stage} present={present} notes={notes => dispatch({ type: "patchSlide", id: slide.id, patch: { notes } })} />
+        <StageArea
+          {...stage}
+          present={present}
+          notes={notes => dispatch({ type: "patchSlide", id: slide.id, patch: { notes } })}
+          patchSlide={patch => dispatch({ type: "patchSlide", id: slide.id, patch })}
+          selectedElementId={selectedElementId}
+          onSelectElement={setSelectedElementId}
+        />
       </OnFixMermaid.Provider>
     </div>
     {modal && <ActionModal action={modal} deck={deck} slide={slide} host={host} updateShare={updateShare} updateImage={updateImage} close={() => setModal(undefined)} />}

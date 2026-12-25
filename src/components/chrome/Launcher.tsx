@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
-import { AlertTriangle, FileText, Loader2, Paperclip, X } from "lucide-react";
+import { AlertTriangle, FileText, Loader2, Paperclip, Plus, X } from "lucide-react";
 import {
+  createEmptySlide,
   SCENARIO_META,
   ScenarioTypeSchema,
   ThemeIdSchema,
@@ -120,6 +121,24 @@ export function Launcher({ decks, open, create, workflow, entry, defaultTheme, l
         back={() => setOutline(undefined)}
       />
     );
+  }
+
+  function createBlank() {
+    const now = new Date().toISOString();
+    create({
+      id: newSlideId(),
+      version: 1,
+      title: "未命名手工演示",
+      scenario,
+      theme,
+      createdAt: now,
+      updatedAt: now,
+      slides: [
+        createEmptySlide("cover", newSlideId()),
+        createEmptySlide("freeform", newSlideId())
+      ]
+    });
+    notify("已创建空白手工演示（0 CU）");
   }
 
   function draft() {
@@ -334,7 +353,17 @@ export function Launcher({ decks, open, create, workflow, entry, defaultTheme, l
           </div>
         </fieldset>
 
-        <h2 className="mb-3 mt-7 font-semibold">我的项目</h2>
+        <div className="mb-3 mt-7 flex items-center justify-between gap-2">
+          <h2 className="font-semibold">我的项目</h2>
+          <button
+            type="button"
+            className="ui-btn ui-btn-secondary ui-btn-sm"
+            disabled={busy || parsing}
+            onClick={createBlank}
+          >
+            <Plus />从空白手工创建（含自由画布 · 0 CU）
+          </button>
+        </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {decks.map(deck => (
             <article key={deck.id} className="ui-panel min-w-0 p-3">

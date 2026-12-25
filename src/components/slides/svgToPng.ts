@@ -37,7 +37,7 @@ export async function renderDeckVisualAssets(deck: Deck, urls: Record<string,str
   }
   const imageUrls: Record<string, string> = Object.create(null);
   await Promise.all(deck.slides.map(async slide => {
-    const url = urls[slide.id];
+    const url = urls[slide.id] ?? slide.image?.dataUrl;
     if (!slide.image || !url) return;
     try {
       const source = /^https:\/\//i.test(url) ? await readImage(url) : url;

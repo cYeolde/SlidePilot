@@ -70,7 +70,25 @@ export type SlideLayout =
   | "code"
   | "metrics"
   | "comparison"
-  | "timeline";
+  | "timeline"
+  | "freeform";
+
+export interface FreeformElement {
+  id: string;
+  kind: "text" | "card" | "shape" | "image";
+  x: number; y: number; w: number; h: number; // 1280×720 基准坐标（1 in = 128 px）
+  text?: string;
+  title?: string;
+  fontSize: number;
+  bold: boolean;
+  align: "left" | "center" | "right";
+  color?: string;
+  fill?: string;
+  borderColor?: string;
+  radius: number;
+  dataUrl?: string;       // 本地压缩后的 PNG/JPEG dataUrl
+  alt?: string;
+}
 
 export interface OutlineItem {
   id: string;
@@ -80,7 +98,8 @@ export interface OutlineItem {
 }
 
 export interface SlideImage {
-  r2Key: string;          // 持久化保存 r2Key，不持久化 30min 过期的 presigned URL
+  r2Key?: string;         // AI 生图持久化保存 r2Key（展示时调用免费 image.resign）
+  dataUrl?: string;       // 本地上传图片经前端压缩后的 PNG/JPEG dataUrl（0 CU）
   prompt: string;
   caption?: string;
   aspectRatio?: "16:9" | "4:3" | "1:1";
@@ -117,7 +136,8 @@ export interface Slide {
     title: string;
     detail: string;
   }>;
-  image?: SlideImage;     // [P1] 可选按需配图
+  elements?: FreeformElement[]; // freeform 自由画布元素（最多 30 项）
+  image?: SlideImage;     // 本地上传插图（dataUrl）或 [P1] 可选按需 AI 配图（r2Key）
   notes?: string;         // 演说者备注（Speaker Notes）
 }
 
@@ -214,6 +234,7 @@ export interface Deck {
   - 文本 / 标题 / 要点 / 指标卡片 / 对比双栏 / 时间线 → 原生可编辑 `slide.addText` + `slide.addShape`（在 PowerPoint / Keynote / WPS 中均可直接二次编辑）。
   - 代码块 → 等宽字体（`Menlo` / `Consolas`）深色圆角代码框 + 文件名标题条。
   - Mermaid 图表 → 离屏将渲染后的 `<svg>` 绘制到 `2×` 高清 `<canvas>` 转 PNG DataURL，调用 `slide.addImage` 等比居中嵌入，清晰不糊。
+  - 自由画布（`freeform`）→ 按 `1 in = 128 px` 精确坐标 1:1 映射 `elements` 中的 `shape`、`card`、`text` 与本地 `image`；公开分享页按精确百分比定位渲染。
   - Speaker Notes → 写入原生 `slide.addNotes(slide.notes)`！
 
 ---

@@ -86,3 +86,22 @@ it("代码页逐 token 转义脚本并保留颜色、行号和行高亮", () => 
   expect(html).toContain('style="color:#A5D6FF">&quot;&lt;script&gt;');
   expect(html).not.toContain("<script>alert");
 });
+
+it("自由画布公开分享输出百分比定位元素、本地图片并转义脚本", () => {
+  const png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+  const deck = structuredClone(SAMPLE_DECKS[0]);
+  deck.slides = [{
+    id: "ff-share",
+    layout: "freeform",
+    title: "自由页",
+    elements: [
+      { id: "t1", kind: "text", x: 128, y: 72, w: 640, h: 72, text: "<b>自由标题</b>", fontSize: 36, bold: true, align: "center", radius: 8 },
+      { id: "i1", kind: "image", x: 640, y: 216, w: 320, h: 180, dataUrl: png, alt: "截图", fontSize: 18, bold: false, align: "left", radius: 12 }
+    ]
+  }];
+  const html = buildShareHtml(deck);
+  expect(html).toContain('class="ff-stage"');
+  expect(html).toContain("left:10.000%;top:10.000%");
+  expect(html).toContain("&lt;b&gt;自由标题&lt;/b&gt;");
+  expect(html).toContain(png);
+});

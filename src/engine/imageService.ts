@@ -34,12 +34,21 @@ export async function requestSlideImage(host: AnnaHostClient, options: {
 }
 
 export async function resolveDeckImageUrls(host: AnnaHostClient, deck: Deck) {
-  const keys = [...new Set(deck.slides.flatMap(s => s.image ? [s.image.r2Key] : []))];
   const urls: Record<string, string> = Object.create(null);
+  const keys: string[] = [];
+  for (const slide of deck.slides) {
+    if (!slide.image) continue;
+    if (slide.image.dataUrl) {
+      urls[slide.id] = slide.image.dataUrl;
+    } else if (slide.image.r2Key && !keys.includes(slide.image.r2Key)) {
+      keys.push(slide.image.r2Key);
+    }
+  }
   if (!keys.length) return urls;
   const signed = new Map((await host.imageResign(keys)).map(item => [item.r2Key, item.url]));
   for (const slide of deck.slides) {
-    const url = slide.image && signed.get(slide.image.r2Key);
+    const key = slide.image?.r2Key;
+    const url = key && !slide.image?.dataUrl ? signed.get(key) : undefined;
     if (url) urls[slide.id] = url;
   }
   return urls;

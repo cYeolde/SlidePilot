@@ -24,9 +24,43 @@ export const SlideLayoutSchema = z.enum([
   "code",
   "metrics",
   "comparison",
-  "timeline"
+  "timeline",
+  "freeform"
 ]);
 export type SlideLayout = z.infer<typeof SlideLayoutSchema>;
+
+export const STRUCTURED_LAYOUTS = [
+  "cover",
+  "bullets",
+  "architecture",
+  "code",
+  "metrics",
+  "comparison",
+  "timeline"
+] as const;
+
+export const FreeformElementSchema = z.object({
+  id: z.string().min(1).max(64),
+  kind: z.enum(["text", "card", "shape", "image"]),
+  x: z.number().min(0).max(1240),
+  y: z.number().min(0).max(680),
+  w: z.number().min(40).max(1280),
+  h: z.number().min(28).max(720),
+  text: z.string().max(2000).optional(),
+  title: z.string().max(120).optional(),
+  fontSize: z.number().min(12).max(96).default(24),
+  bold: z.boolean().default(false),
+  align: z.enum(["left", "center", "right"]).default("left"),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+  fill: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+  borderColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+  radius: z.number().min(0).max(48).default(12),
+  dataUrl: z.string().max(600000)
+    .refine(v => /^data:image\/(?:png|jpeg|webp|gif);base64,/i.test(v), "无效的图片数据")
+    .optional(),
+  alt: z.string().max(120).optional()
+});
+export type FreeformElement = z.infer<typeof FreeformElementSchema>;
 
 export const SlideCodeSchema = z.object({
   language: z.string().min(1).max(32).default("typescript"),
@@ -60,11 +94,14 @@ export const SlideTimelineStepSchema = z.object({
 export type SlideTimelineStep = z.infer<typeof SlideTimelineStepSchema>;
 
 export const SlideImageSchema = z.object({
-  r2Key: z.string().min(1).max(512),
+  r2Key: z.string().min(1).max(512).optional(),
+  dataUrl: z.string().max(600000)
+    .refine(v => /^data:image\/(?:png|jpeg|webp|gif);base64,/i.test(v), "无效的图片数据")
+    .optional(),
   prompt: z.string().min(1).max(600),
   caption: z.string().max(120).optional(),
   aspectRatio: z.enum(["16:9", "4:3", "1:1"]).default("16:9")
-});
+}).refine(v => Boolean(v.r2Key || v.dataUrl), "图片缺少 r2Key 或 dataUrl");
 export type SlideImage = z.infer<typeof SlideImageSchema>;
 
 export const SlideSchema = z.object({
@@ -79,6 +116,7 @@ export const SlideSchema = z.object({
   metrics: z.array(SlideMetricSchema).max(4).optional(),
   comparison: SlideComparisonSchema.optional(),
   timeline: z.array(SlideTimelineStepSchema).max(6).optional(),
+  elements: z.array(FreeformElementSchema).max(30).optional(),
   image: SlideImageSchema.optional(),
   notes: z.string().max(1200).optional()
 });
@@ -345,6 +383,12 @@ export const LAYOUT_META: Record<SlideLayout, LayoutMeta> = {
     label: "时间轴",
     shortLabel: "Timeline",
     description: "多阶段路线图、发布节奏或故障时间线"
+  },
+  freeform: {
+    id: "freeform",
+    label: "自由画布",
+    shortLabel: "Canvas",
+    description: "自由添加文本、卡片、形状与本地图片，支持拖拽定位与缩放"
   }
 };
 
@@ -428,7 +472,124 @@ export function createEmptySlide(layout: SlideLayout, id: string): Slide {
           { step: "Phase 3", title: "全量切换与下线旧链路", detail: "保留 7 天一键回滚开关" }
         ]
       };
+    case "freeform":
+      return {
+        ...base,
+        title: "自由画布页",
+        elements: [
+          {
+            id: `${id}-el-1`,
+            kind: "text",
+            x: 72,
+            y: 64,
+            w: 920,
+            h: 72,
+            text: "双击任意文字直接编辑",
+            fontSize: 44,
+            bold: true,
+            align: "left",
+            radius: 8
+          },
+          {
+            id: `${id}-el-2`,
+            kind: "card",
+            x: 72,
+            y: 176,
+            w: 540,
+            h: 240,
+            title: "自由模块 01",
+            text: "拖拽卡片移动位置，拖住四角调整大小；点击上方工具栏可随时添加文本、卡片、形状或本地图片。",
+            fontSize: 20,
+            bold: false,
+            align: "left",
+            radius: 14
+          },
+          {
+            id: `${id}-el-3`,
+            kind: "card",
+            x: 656,
+            y: 176,
+            w: 552,
+            h: 240,
+            title: "1:1 导出同步",
+            text: "所有元素的精确坐标与样式会同步导出到原生可编辑 .pptx 和公开分享页。",
+            fontSize: 20,
+            bold: false,
+            align: "left",
+            radius: 14
+          }
+        ]
+      };
   }
+}
+
+export function slideToFreeformElements(slide: Slide): FreeformElement[] {
+  const out: FreeformElement[] = [
+    {
+      id: `${slide.id}-ff-title`,
+      kind: "text",
+      x: 72,
+      y: 56,
+      w: 1136,
+      h: 76,
+      text: slide.title,
+      fontSize: 42,
+      bold: true,
+      align: "left",
+      radius: 8
+    }
+  ];
+  if (slide.subtitle) {
+    out.push({
+      id: `${slide.id}-ff-sub`,
+      kind: "text",
+      x: 72,
+      y: 136,
+      w: 1080,
+      h: 48,
+      text: slide.subtitle,
+      fontSize: 22,
+      bold: false,
+      align: "left",
+      radius: 8
+    });
+  }
+  const bullets = (slide.bullets ?? []).filter(b => b.trim());
+  bullets.slice(0, 4).forEach((text, i) => {
+    const col = i % 2;
+    const row = Math.floor(i / 2);
+    out.push({
+      id: `${slide.id}-ff-b${i + 1}`,
+      kind: "card",
+      x: 72 + col * 584,
+      y: 208 + row * 212,
+      w: 552,
+      h: 184,
+      title: `要点 ${String(i + 1).padStart(2, "0")}`,
+      text,
+      fontSize: 20,
+      bold: false,
+      align: "left",
+      radius: 14
+    });
+  });
+  if (slide.image?.dataUrl) {
+    out.push({
+      id: `${slide.id}-ff-img`,
+      kind: "image",
+      x: 760,
+      y: 180,
+      w: 440,
+      h: 280,
+      dataUrl: slide.image.dataUrl,
+      alt: slide.image.caption ?? "图片",
+      fontSize: 18,
+      bold: false,
+      align: "left",
+      radius: 12
+    });
+  }
+  return out;
 }
 
 export function sanitizeSlide(raw: unknown, fallbackId: string): Slide {
@@ -501,6 +662,11 @@ export function sanitizeSlide(raw: unknown, fallbackId: string): Slide {
 
   const imageParsed = SlideImageSchema.safeParse(record.image);
   if (imageParsed.success) fallback.image = imageParsed.data;
+
+  const elementsParsed = z.array(FreeformElementSchema).max(30).safeParse(record.elements);
+  if (elementsParsed.success && elementsParsed.data.length > 0) {
+    fallback.elements = elementsParsed.data;
+  }
 
   return SlideSchema.parse(fallback);
 }
