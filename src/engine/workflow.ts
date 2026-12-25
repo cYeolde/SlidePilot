@@ -9,7 +9,7 @@ export interface CuUsageSnapshot {
   entries: { id: string; label: string; cu: number }[];
 }
 
-export class SpecDeckWorkflow {
+export class SlidePilotWorkflow {
   usage: CuUsageSnapshot = { totalCU: 0, entries: [] };
   private busy = false;
   private cancelled = false;

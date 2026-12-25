@@ -1,4 +1,4 @@
-/** SpecDeck mark: a 16:9 frame, two spec lines and a single accent block. */
+/** SlidePilot mark: a 16:9 frame, two spec lines and a single accent block. */
 export function Logo({ size = 20 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden>
@@ -13,7 +13,7 @@ export function Wordmark() {
   return (
     <span className="flex items-center gap-2 text-[var(--chrome-text)]">
       <Logo />
-      <span className="text-[13px] font-semibold tracking-[-0.01em]">SpecDeck</span>
+      <span className="text-[13px] font-semibold tracking-[-0.01em]">SlidePilot</span>
     </span>
   );
 }

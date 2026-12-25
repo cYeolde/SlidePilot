@@ -1,10 +1,10 @@
-# SpecDeck — Tech Slide Studio for Anna
+# SlidePilot — Tech Slide Studio for Anna
 
 > Turn RFCs, specs, and code into stage-ready technical slide decks on the [Anna](https://staging.anna.partners) platform.
 
 ## Overview
 
-**SpecDeck** is an AI-native Anna App (`schema: 4` static SPA) built specifically for engineers, architects, and technical product managers. Unlike general-purpose slide generators, SpecDeck treats slides as structured engineering data:
+**SlidePilot** is an AI-native Anna App (`schema: 4` static SPA) built specifically for engineers, architects, and technical product managers. Unlike general-purpose slide generators, SlidePilot treats slides as structured engineering data:
 
 - **Two-Stage Controllable AI Workflow**: Generate & edit a structured outline first, then stream typed Slide JSON with transparent CU usage telemetry.
 - **7 Engineering-First Layouts**: Cover, Bullets, Mermaid Architecture/Sequence Diagrams, Syntax-Highlighted Code & Diff, KPI Metrics, Trade-off Comparison, and Roadmap/Postmortem Timeline.

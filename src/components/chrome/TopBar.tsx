@@ -17,7 +17,7 @@ import {
   type Deck,
   type ThemeId
 } from "../../engine/schema";
-import type { CuUsageSnapshot, SpecDeckEngine } from "../../app/App";
+import type { CuUsageSnapshot, SlidePilotEngine } from "../../app/App";
 import { Logo } from "./Logo";
 import { useDismiss } from "./useDismiss";
 
@@ -33,11 +33,12 @@ interface TopBarProps {
   deck: Deck;
   projects: ProjectItem[];
   usage: CuUsageSnapshot;
-  engineMode: SpecDeckEngine["mode"];
+  engineMode: SlidePilotEngine["mode"];
   sidebarOpen: boolean;
   onToggleSidebar: () => void;
   onSwitchProject: (id: string) => void;
   onGoLauncher: () => void;
+  onRenameDeck: (title: string) => void;
   onThemeChange: (theme: ThemeId) => void;
   onPresent: () => void;
   onExport: () => void;
@@ -48,8 +49,9 @@ function ProjectSwitcher({
   deck,
   projects,
   onSwitchProject,
-  onGoLauncher
-}: Pick<TopBarProps, "deck" | "projects" | "onSwitchProject" | "onGoLauncher">) {
+  onGoLauncher,
+  onRenameDeck
+}: Pick<TopBarProps, "deck" | "projects" | "onSwitchProject" | "onGoLauncher" | "onRenameDeck">) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
@@ -66,14 +68,19 @@ function ProjectSwitcher({
       >
         <span
           className="h-2 w-2 flex-none rounded-full bg-[var(--chrome-text-faint)]"
-          title="本地会话草稿 · Phase 2 接入 APS 自动同步"
+          title="项目切换与重命名"
         />
         <span className="min-w-0 truncate text-[12.5px] font-medium">{deck.title}</span>
         <ChevronDown className="!h-3 !w-3 text-[var(--chrome-text-muted)]" />
       </button>
       {open ? (
         <div role="menu" className="ui-pop absolute left-0 top-[calc(100%+6px)] z-50 w-[320px] p-1.5">
-          <div className="ui-section-title px-2.5 pb-1.5 pt-1">示例项目 · 本地会话</div>
+          <div className="ui-section-title px-2.5 pb-1.5 pt-1">我的项目</div>
+          <button type="button" role="menuitem" className="ui-menu-item" onClick={() => {
+            close();
+            const title = window.prompt("重命名项目（最多 120 字）", deck.title)?.trim();
+            if (title && title.length <= 120 && title !== deck.title) onRenameDeck(title);
+          }}>重命名当前项目</button>
           {projects.map((p) => {
             const t = THEME_TOKENS[p.theme];
             const active = p.id === deck.id;
@@ -118,9 +125,7 @@ function ProjectSwitcher({
             <House />
             返回启动台 · 新建演示
           </button>
-          <p className="px-2.5 pb-1 pt-1.5 text-[11px] leading-[1.5] text-[var(--chrome-text-faint)]">
-            Phase 1 编辑仅保存在当前会话内存；Phase 2 接入 anna.storage 多项目持久化。
-          </p>
+
         </div>
       ) : null}
     </div>
@@ -161,7 +166,7 @@ function ThemeDots({ value, onChange }: { value: ThemeId; onChange: (t: ThemeId)
   );
 }
 
-function CuPill({ usage, mode }: { usage: CuUsageSnapshot; mode: SpecDeckEngine["mode"] }) {
+function CuPill({ usage, mode }: { usage: CuUsageSnapshot; mode: SlidePilotEngine["mode"] }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
@@ -209,7 +214,7 @@ function CuPill({ usage, mode }: { usage: CuUsageSnapshot; mode: SpecDeckEngine[
             )}
           </div>
           <p className="mt-2.5 text-[10.5px] leading-[1.5] text-[var(--chrome-text-faint)]">
-            Phase 2 读取 llm 终结帧 _meta.quotaConsumed 实时累加；所有调用显式 maxTokens + thinking:false。
+            读取模型终结帧实际计费 (_meta.quotaConsumed) 实时累加；仅展示本会话消耗，所有调用均显式限制 maxTokens 且关闭 thinking。
           </p>
         </div>
       ) : null}
@@ -238,13 +243,14 @@ export function TopBar(props: TopBarProps) {
           title="返回启动台"
         >
           <Logo />
-          <span className="hidden text-[13px] font-semibold tracking-[-0.01em] lg:inline">SpecDeck</span>
+          <span className="hidden text-[13px] font-semibold tracking-[-0.01em] lg:inline">SlidePilot</span>
         </button>
         <span className="mx-1 h-4 w-px flex-none bg-[var(--chrome-border)]" />
         <ProjectSwitcher
           deck={deck}
           projects={props.projects}
           onSwitchProject={props.onSwitchProject}
+          onRenameDeck={props.onRenameDeck}
           onGoLauncher={props.onGoLauncher}
         />
       </div>

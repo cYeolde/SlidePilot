@@ -1,4 +1,4 @@
-# AGENTS.md — SpecDeck 工程协作与分阶段验收规范
+# AGENTS.md — SlidePilot 工程协作与分阶段验收规范
 
 本文档面向参与本仓库开发的所有人类工程师与 AI Coding Agent（包括架构/核心引擎 Agent 与负责前端视觉与交互精修的 Claude Agent），规定工程红线、250 CU 成本护栏、Git 规范与分阶段验收门禁。
 
@@ -64,32 +64,32 @@
 每个阶段完成时，必须逐条核对以下验收标准，全部通过后再进入下一阶段：
 
 ### Phase 0 — 项目初始化与文档基线
-- [ ] Git 仓库已初始化（`main` 分支）且 `.gitignore` 正确屏蔽构建产物与凭据
-- [ ] `manifest.json`（`schema: 4`）、`app.json`、`package.json`、`README.md` 齐备
-- [ ] `docs/PRD.md`、`docs/SPEC.md`、`docs/DESIGN.md`、`AGENTS.md` 完整一致
-- [ ] 经用户确认后打基线提交（如 `chore: initialize SpecDeck scaffold and engineering docs`）
+- [x] Git 仓库已初始化（`main` 分支）且 `.gitignore` 正确屏蔽构建产物与凭据
+- [x] `manifest.json`（`schema: 4`）、`app.json`、`package.json`、`README.md` 齐备
+- [x] `docs/PRD.md`、`docs/SPEC.md`、`docs/DESIGN.md`、`AGENTS.md` 完整一致
+- [x] 经用户确认后打基线提交（`cc389f0`: `chore: initialize SpecDeck scaffold and engineering docs`）
 
 ### Phase 1 — 前端设计深化与静态原型验收（Claude 主导视觉）
-- [ ] 基于 `docs/DESIGN.md` 完成 5 套主题 CSS 与 7 种 `1280×720` 版式组件
-- [ ] 内置 3 套示例 Deck 可直接浏览、实时编辑表单、切换版式与主题、全屏演说（含备注与计时器）
-- [ ] 在 `840×560` 与 `1200×720` 视口下无横向溢出、无文字裁切、无外部 CDN 请求
-- [ ] 验证命令：`npm run typecheck && npm run build` 退出码均为 `0`
+- [x] 基于 `docs/DESIGN.md` 完成 5 套主题 CSS 与 7 种 `1280×720` 版式组件
+- [x] 内置 3 套示例 Deck 可直接浏览、实时编辑表单、切换版式与主题、全屏演说（含备注与计时器）
+- [x] 在 `840×560` 与 `1200×720` 视口下无横向溢出、无文字裁切、无外部 CDN 请求（Headless Chrome 截图实测）
+- [x] 验证命令：`npm run typecheck && npm run build` 退出码均为 `0`（已合入 `main`: `50c639f`）
 
 ### Phase 2 — 核心 AI Workflow 与持久化引擎验收（0 CU）
-- [ ] `src/engine/` 完成 `schema.ts`、`prompts.ts`、`parser.ts`、`workflow.ts`、`hostClient.ts`、`storageRepo.ts`
-- [ ] `fixtures/replies.jsonl` 覆盖大纲生成、流式造页、单页微调、异常/截断场景
-- [ ] 顶栏实时展示 Mock/真实 CU 消耗、单页微调支持 Undo、监听 `entry_payload` 联动
-- [ ] 验证命令：`npm test`（Vitest 单元 + `mountBundle` 集成测）全部通过，`npm run anna:dev:mock` 跑通全流程
+- [x] `src/engine/` 完成 `schema.ts`、`prompts.ts`、`parser.ts`、`workflow.ts`、`hostClient.ts`、`storageRepo.ts`
+- [x] `fixtures/replies.jsonl` 覆盖大纲生成、流式造页、单页微调、异常/截断场景
+- [x] 顶栏实时展示 Mock/真实 CU 消耗、单页微调支持 Undo、监听 `entry_payload` 联动
+- [x] 验证命令：`npm test`（Vitest 单元 + `mountBundle` 集成测，33/33 通过）与 `npm run anna:dev:mock` 已实跑验收（`uv 0.14.0` + `anna-app doctor` 通过；iframe 宿主挂载、legacy `storage.get` 解包、`.pptx` 导出与 `llm.stream` mock 流式大纲已实测验证；注：`@anna-ai/cli` v0.1.77 `dispatchMock` 存在上游 `String(messages)` 匹配缺陷，多路由 fixture 已由 `mountBundle` 完整覆盖）
 
 ### Phase 3 — 导出、分享与可选生图闭环验收（0 CU）
-- [ ] `.pptx` 导出（原生可编辑文本/代码/指标 + Mermaid 2x PNG + `files.download` 沙盒兜底）在 PowerPoint/Keynote/WPS 打开排版正常
-- [ ] 公开分享（自包含 HTML → `files.*` → `share.publish` / `revoke`）在 Mock 环境下完整跑通
-- [ ] `[P1]` 可选按需生图弹窗完成（`llm.catalog` 询价 + 二次确认 + `r2Key` 持久化 + `image.resign`），Mock 通过
-- [ ] 验证命令：`npm run build && npm test && npm run validate`（`anna-app validate --strict` 零错误）
+- [ ] `.pptx` 导出（原生可编辑文本/代码/指标 + Mermaid 2x PNG + `files.download` 沙盒兜底）已通过自动化测试与浏览器导出，待在 PowerPoint/Keynote/WPS 中目视验收排版
+- [x] 公开分享（自包含 HTML → `files.*` → `share.publish` / `revoke`）在 Mock 环境下完整跑通
+- [x] `[P1]` 可选按需生图弹窗完成（`llm.catalog` 询价 + 二次确认 + `r2Key` 持久化 + `image.resign`），Mock 通过
+- [x] 验证命令：`npm run build && npm test && npm run validate`（`anna-app validate --strict` 零错误；Phase 3 基线与 `fix/audit-gaps-and-pptx-sample` 均已验收并合入 `main`）
 
 ### Phase 4 — Staging 真实联调冒烟验收（预算 ≤ 15 CU）
-- [ ] 完成 staging 账号邮箱验证（250 CU）、激活 Verified Developer、配置 `developer_handle`
-- [ ] 执行 `anna-app login --host https://staging.anna.partners`
+- [ ] 完成 staging 账号邮箱验证（250 CU）、激活 Verified Developer、配置 `developer_handle`（已激活 handle `yeolde` 与 `app_id: 411`，待核对当前剩余 CU）
+- [x] 执行 `anna-app login --host https://staging.anna.partners`（`anna-app whoami` 已验证登录有效，`scopes: aps:dev`）
 - [ ] 运行 `npm run anna:dev:real`，实测 1~2 次 5 页短 Deck 生成 + 单页微调 + APS 刷新恢复 + `share.publish` 真链打开
 - [ ] 记录真实 CU 消耗并确认剩余额度 > 220 CU
 

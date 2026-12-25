@@ -1,4 +1,4 @@
-# SpecDeck — 技术架构与工程规范（SPEC）
+# SlidePilot — 技术架构与工程规范（SPEC）
 
 - **架构形态**：Anna App `schema: 4` Pure Static SPA（零独立后端、零自建数据库、零 Executa 强依赖）
 - **核心技术栈**：React 18 + TypeScript (Strict) + Vite 6 + Tailwind CSS + Zod + Prism.js + Mermaid 11 + PptxGenJS 4 + Vitest
@@ -153,7 +153,7 @@ export interface Deck {
     - 整套幻灯片生成：`maxTokens: 3600`（5~8 页）或 `4800`（9~12 页）, `temperature: 0.35`
     - 单页微调：`maxTokens: 1000`, `temperature: 0.3`
   - 若 `stopReason === 'maxTokens'`，在 UI 明确提示已截断并提供「仅补全缺失页」按钮，**严禁自动静默循环重试**。
-- **CU 统计**：读取 `_meta.quotaConsumed` 与 `usage`，实时累加到当前 Session 的成本仪表盘。
+- **CU 统计**：读取 `_meta.quotaConsumed`，按调用项实时累加到当前 Session 的成本仪表盘（顶栏胶囊展开可查看每次调用的标签与 CU 消耗）。
 
 ### 3.2 APS 持久化仓储（`anna.storage.*`）
 - Key 命名严格遵守 `validate_kv_key` 规范（无前导 `/`、无 `..`）：
@@ -162,8 +162,7 @@ export interface Deck {
   - `prefs/ui`：用户默认主题、上次打开的 `deckId`
 - **兼容性处理**：
   - 区分空值与不存在时必须判断 `res.exists`，不能只判断 `res.value`。
-  - 写入使用防抖（800ms）；窗口关闭或切换项目前立即 flush。
-  - 若运行在 legacy `runtime_state` 降级模式（256 KB 总额度），索引最多保留最近 10 份并在超限时友好提示清理旧草稿。
+  - 写入使用防抖（800ms）与串行写队列；窗口关闭或切换项目前立即 flush；保存/读取失败时友好提示并保留当前会话草稿，避免数据静默丢失。
 
 ### 3.3 文件上传与公开分享（`anna.files.*` + `anna.share.*`）
 - **公开分享流水线**：
@@ -184,7 +183,7 @@ export interface Deck {
 
 ### 3.5 聊天联动（`entry_payload`）
 - 初始化时读取 `anna.entryPayload`，并注册 `anna.on('entry_payload', handler)`。
-- 当收到 `{ topic, rawInput?, scenario? }` 时，自动切换至新建引导面板并预填内容，若用户已开启“自动大纲”则直接触发 Step 1 大纲生成。
+- 当收到 `{ topic, rawInput?, scenario? }` 时，自动切换至启动台并预填参数，等待用户确认后再触发 Step 1 大纲生成（避免误触自动消耗 CU）。
 
 ---
 

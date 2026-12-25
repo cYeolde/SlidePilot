@@ -1,7 +1,7 @@
 {
-  "name": "SpecDeck",
-  "slug": "specdeck",
+  "name": "SlidePilot",
+  "slug": "slidepilot",
   "category": "productivity",
   "tagline": "Turn RFCs, specs, and code into stage-ready tech decks with Mermaid diagrams, syntax-highlighted code, and native PPTX export.",
-  "description": "SpecDeck is an AI-native slide studio built specifically for engineers, architects, and technical leads. Paste an RFC, architecture doc, incident report, or rough outline to generate a structured technical deck with live Mermaid diagrams, highlighted code blocks, KPI metrics, and trade-off comparisons.\n\nReview and edit the outline before generation, refine individual slides with targeted AI actions, present full-screen with speaker notes and a pacing timer, export fully editable native PowerPoint (.pptx) files, or publish a zero-login shareable deck link in one click."
+  "description": "SlidePilot is an AI-native slide studio built specifically for engineers, architects, and technical leads. Paste an RFC, architecture doc, incident report, or rough outline to generate a structured technical deck with live Mermaid diagrams, highlighted code blocks, KPI metrics, and trade-off comparisons.\n\nReview and edit the outline before generation, refine individual slides with targeted AI actions, present full-screen with speaker notes and a pacing timer, export fully editable native PowerPoint (.pptx) files, or publish a zero-login shareable deck link in one click."
 }

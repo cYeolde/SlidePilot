@@ -1,9 +1,9 @@
-# SpecDeck — 产品需求文档（PRD）
+# SlidePilot — 产品需求文档（PRD）
 
-- **项目名称**：SpecDeck（Tech Slide Studio for Anna）
+- **项目名称**：SlidePilot（Tech Slide Studio for Anna）
 - **目标平台**：Anna Staging Platform (`https://staging.anna.partners`, `schema: 4` Anna App)
 - **文档版本**：v1.0
-- **当前阶段**：Phase 0 — 规划与文档基线
+- **当前阶段**：Phase 3 验收收尾 → Phase 4 Staging 真实联调准备
 
 ---
 
@@ -12,18 +12,18 @@
 ### 1.1 题目目标与差异化定位
 本题要求基于 Anna staging 平台开发并交付一款「用 AI 制作 PPT 的 Anna App」。平台官方已有通用旗舰产品 `@anna/anna-deck`（v2.1.25，主打联网调研、全格式文档导入、通用拖拽画布与多密度排版）。
 
-为避免低配复刻、体现产品判断力与工程深度，**SpecDeck** 选择**垂直切入「技术与工程演示」赛道**：
+为避免低配复刻、体现产品判断力与工程深度，**SlidePilot** 选择**垂直切入「技术与工程演示」赛道**：
 - **一句话定位**：把杂乱的 RFC、架构设计文档、代码片段或事故记录，在 1 分钟内转化为带 **Mermaid 架构图、语法高亮代码块、指标对比卡片与演说备注** 的舞台级技术幻灯片。
 - **核心理念**：Slide-as-Data（幻灯片即结构化数据），而不是不可控的自由画布或易崩版的纯 HTML。
 
 ### 1.2 与岗位 JD 的能力映射
 本项目设计紧扣「全栈工程实习生（Anna AI 新一代 AI App 平台）」核心考察维度：
 
-| JD 核心职责 / 优先项 | SpecDeck 中的落地体现 |
+| JD 核心职责 / 优先项 | SlidePilot 中的落地体现 |
 | --- | --- |
 | **AI App 前端与交互界面开发（React / TS）** | IDE 风格双栏实时工作台、1280×720 等比缩放画布、5 套极客主题、全屏演说提词器与键盘导航 |
 | **AI Workflow / Agent 执行流程与 Prompt UX 优化** | 透明可控的两阶段生成流（大纲确认 → 流式结构化生成）、单页局部精修胶囊、增量 JSON 容错修复、实时 Token/CU 透明观测 |
-| **Tool / Skill / App 产品化能力实现** | 严格遵循 Anna `schema: 4` 规范：原生接入 `llm.stream`/`complete`、`storage.*` (APS)、`files.*` + `files.download`、`share.publish`、可选 `image.generateAsync`/`resign`，以及 `#specdeck` 聊天 `open_app_view` 联动 |
+| **Tool / Skill / App 产品化能力实现** | 严格遵循 Anna `schema: 4` 规范：原生接入 `llm.stream`/`complete`、`storage.*` (APS)、`files.*` + `files.download`、`share.publish`、可选 `image.generateAsync`/`resign`，以及 `#slidepilot` 聊天 `open_app_view` 联动 |
 | **扎实软件工程基础与自动化测试** | 模块化分层（`engine/` 纯逻辑与 UI 解耦）、Zod 运行时校验、Vitest 单元测 + `@anna-ai/cli/test` (`mountBundle`) 集成测 + `anna-app validate --strict` + 清晰 Git 分阶段管理 |
 
 ---
@@ -44,7 +44,7 @@
 ## 3. 核心用户旅程
 
 ```text
-[入口 A: Dashboard 打开] 或 [入口 B: 聊天框 #specdeck 传参 open_app_view]
+[入口 A: Dashboard 打开] 或 [入口 B: 聊天框 #slidepilot 传参 open_app_view]
    │
    ▼
 1. 启动台（输入主题 / 粘贴 Markdown·RFC·代码 / 选场景·页数·主题 / 或点内置示例一键体验）
@@ -74,7 +74,7 @@
 2. **两阶段可控 AI Workflow**
    - Step 1：流式生成结构化大纲（标题 + 推荐版式 + 核心要点），支持增删、改写、上下移动后再确认生成。
    - Step 2：根据确认后的大纲，流式生成完整 Slide JSON，支持进度指示、单页实时渲染、取消中断与 JSON 容错清洗。
-   - 聊天联动：监听 `anna.entryPayload` 与 `anna.on('entry_payload')`，当用户在 Anna 对话里 `#specdeck` 带主题唤起时，自动预填并进入大纲生成流程。
+   - 聊天联动：监听 `anna.entryPayload` 与 `anna.on('entry_payload')`，当用户在 Anna 对话里 `#slidepilot` 带主题唤起时，自动预填并进入大纲生成流程。
 3. **7 种工程化版式渲染引擎（1280×720 基准）**
    - `cover`：封面（主标题、副标题、场景标签、元信息）
    - `bullets`：结构化要点（带序号/图标卡片，严控字数防溢出）
@@ -92,7 +92,7 @@
    - **原生 `.pptx` 导出**：前端 `pptxgenjs` 导出可编辑 PowerPoint（文字/代码/指标为原生元素；Mermaid SVG 离屏光栅化为 2x 高清 PNG 嵌入），并通过本地 Blob 下载 + `anna.files.download` 沙盒兜底。
    - **一键公开分享链接**：打包生成自包含单文件 HTML 幻灯片 → 上传至 `anna.files.*` → 调用 `anna.share.publish` 输出可复制/可撤销的公网 URL。
 6. **CU 成本透明化**
-   - 顶栏显示当前会话累计消耗的 CU（读取 `_meta.quotaConsumed`）及最近一次调用的 token 与耗时统计。
+   - 顶栏显示当前会话累计消耗的 CU（读取 `_meta.quotaConsumed`）及按次调用消耗明细（点击 CU 胶囊展开）。
 
 ### P1 — 弹性增强特性（按核心闭环验收后余额决定真测范围）
 1. **可选按需 AI 配图（On-Demand Slide Illustration）**

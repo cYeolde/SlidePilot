@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { OnFixMermaid } from "../components/slides/MermaidDiagram";
 import { PreviewUrls } from "../components/slides/SlideRenderer";
 import { resolveDeckImageUrls } from "../engine/imageService";
 import { SAMPLE_DECKS } from "../engine/sampleDecks";
@@ -12,11 +13,11 @@ import { ActionModal, type Action } from "../components/chrome/ActionModal";
 import { Sidebar } from "../components/editor/Sidebar";
 import { PresenterMode } from "../components/presenter/PresenterMode";
 
-import { SpecDeckWorkflow, type CuUsageSnapshot } from "../engine/workflow";
-import { DeckStorageRepo } from "../engine/storageRepo";
+import { SlidePilotWorkflow, type CuUsageSnapshot } from "../engine/workflow";
+import { DeckStorageRepo, type UiPrefs } from "../engine/storageRepo";
 import { createStandaloneMockClient, type AnnaHostClient } from "../engine/hostClient";
 export type { CuUsageSnapshot } from "../engine/workflow";
-export interface SpecDeckEngine {
+export interface SlidePilotEngine {
   mode: "prototype" | "mock" | "real";
   usage: CuUsageSnapshot;
   onGenerateOutline?: (input: EntryPayload) => Promise<OutlineResponse>;
@@ -32,13 +33,15 @@ export function App({ host = createStandaloneMockClient() }: { host?: AnnaHostCl
 function Studio({ host }: { host: AnnaHostClient }) {
   const notify = useToast();
   const [repo] = useState(() => new DeckStorageRepo(host));
-  const [engine, setEngine] = useState<SpecDeckEngine>({ mode: host.mode === "anna" ? "real" : "mock", usage: { totalCU: 0, entries: [] } });
-  const [workflow] = useState(() => new SpecDeckWorkflow(host, (usage, mock) => {
+  const [engine, setEngine] = useState<SlidePilotEngine>({ mode: host.mode === "anna" ? "real" : "mock", usage: { totalCU: 0, entries: [] } });
+  const [workflow] = useState(() => new SlidePilotWorkflow(host, (usage, mock) => {
     setEngine({ mode: mock ? "mock" : "real", usage });
   }));
   const [urls, setUrls] = useState<Record<string,string>>({});
   const [entry, setEntry] = useState(() => host.getEntryPayload());
   const [revision, setRevision] = useState(0);
+  const [prefs, setPrefs] = useState<UiPrefs>({});
+  const [deleting, setDeleting] = useState(false);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [undo, setUndo] = useState<{ before: Slide; after: Slide }>();
@@ -55,12 +58,18 @@ function Studio({ host }: { host: AnnaHostClient }) {
   const slide = deck.slides[index];
   useEffect(() => {
     let active = true;
-    repo.bootstrapDecks().then(projects => {
+    Promise.all([repo.bootstrapDecks(), repo.loadPrefs().catch(() => {
+      notify("偏好读取失败，使用默认设置", { tone: "warn" });
+      return {} as UiPrefs;
+    })]).then(([projects, settings]) => {
+      const last = projects.find(d => d.id === settings.lastDeckId);
+      const initial = last ?? projects[0];
       if (!active) return;
       saved.current = new Map(projects.map(d => [d.id, d]));
+      setPrefs({ ...settings, lastDeckId: last?.id });
       setDecks(projects);
-      setDeck(projects[0].id);
-      setSlide(projects[0].slides[0].id);
+      setDeck(initial.id);
+      setSlide(initial.slides[0].id);
       setReady(true);
     }).catch(() => {
       notify("项目读取失败，当前使用会话草稿", { tone: "warn" });
@@ -97,7 +106,7 @@ function Studio({ host }: { host: AnnaHostClient }) {
     };
   }, [decks, ready, repo, notify]);
   useEffect(() => {
-    if (ready) void host.windowSetTitle(view === "launcher" ? "SpecDeck" : deck.title).catch(() => {});
+    if (ready) void host.windowSetTitle(view === "launcher" ? "SlidePilot" : deck.title).catch(() => {});
   }, [host, ready, view, deck.title]);
   useEffect(() => {
     if (!ready) return;
@@ -109,7 +118,34 @@ function Studio({ host }: { host: AnnaHostClient }) {
     }).catch(() => { if (active) notify("配图刷新失败", { tone: "warn" }); });
     return () => { active = false; };
   }, [host, activeDeckId, ready]);
+  function updatePrefs(changes: UiPrefs) {
+    const next = { ...prefs, ...changes };
+    setPrefs(next);
+    repo.savePrefs(next).catch(() => notify("偏好保存失败", { tone: "warn" }));
+  }
+  async function deleteDeck(id: string) {
+    if (deleting || decks.length <= 1) return;
+    setDeleting(true);
+    flush.current();
+    try {
+      await repo.deleteDeck(id);
+      saved.current.delete(id);
+      const remaining = decks.filter(d => d.id !== id);
+      setDecks(remaining);
+      if (activeDeckId === id) {
+        setDeck(remaining[0].id);
+        setSlide(remaining[0].slides[0].id);
+      }
+      if (prefs.lastDeckId === id) updatePrefs({ lastDeckId: undefined });
+    } catch {
+      notify("项目删除失败，请重试", { tone: "warn" });
+    } finally {
+      setDeleting(false);
+    }
+  }
   function open(project: Deck) {
+    if (deleting) return;
+    updatePrefs({ lastDeckId: project.id });
     flush.current();
     setDeck(project.id);
     setSlide(project.slides[0].id);
@@ -157,7 +193,9 @@ function Studio({ host }: { host: AnnaHostClient }) {
     }
   }
   if (!ready) return <div role="status">正在加载项目…</div>;
-  if (view === "launcher") return <Launcher key={revision} entry={entry} workflow={workflow} decks={decks} open={open} create={d => { setDecks(list => [...list, d]); open(d) }} />;
+  if (deleting) return <div role="status">正在删除项目…</div>;
+  if (view === "launcher") return <Launcher {...prefs} onDeleteDeck={deleteDeck}
+    onTheme={defaultTheme => updatePrefs({ defaultTheme })} key={revision} entry={entry} workflow={workflow} decks={decks} open={open} create={d => { setDecks(list => [...list, d]); open(d) }} />;
   function updateShare(share: Deck["share"]) {
     setDecks(list => list.map(d => d.id === deck.id ? { ...d, share, updatedAt: new Date().toISOString() } : d));
   }
@@ -173,14 +211,20 @@ function Studio({ host }: { host: AnnaHostClient }) {
   const stage = { deck, index, go };
   if (view === "presenter") return <PreviewUrls.Provider value={urls}><PresenterMode {...stage} exit={() => setView("workspace")} /></PreviewUrls.Provider>;
   return <PreviewUrls.Provider value={urls}><main className="flex h-full flex-col">
-    <TopBar deck={deck} projects={decks.map(d => ({ ...d, slideCount: d.slides.length }))} usage={engine.usage} engineMode={engine.mode} sidebarOpen={sidebarOpen} onToggleSidebar={() => setSidebar(!sidebarOpen)} onSwitchProject={id => open(decks.find(d => d.id === id)!)} onGoLauncher={() => { flush.current(); setView("launcher"); }} onThemeChange={theme => dispatch({ type: "setTheme", theme })} onPresent={present} onExport={() => setModal("export")} onShare={() => setModal("share")} />
+    <TopBar deck={deck} projects={decks.map(d => ({ ...d, slideCount: d.slides.length }))} usage={engine.usage} engineMode={engine.mode} sidebarOpen={sidebarOpen} onToggleSidebar={() => setSidebar(!sidebarOpen)} onSwitchProject={id => open(decks.find(d => d.id === id)!)} onGoLauncher={() => { flush.current(); setView("launcher"); }} onRenameDeck={title => dispatch({ type: "setTitle", title })}
+      onThemeChange={theme => {
+        dispatch({ type: "setTheme", theme });
+        updatePrefs({ defaultTheme: theme });
+      }} onPresent={present} onExport={() => setModal("export")} onShare={() => setModal("share")} />
     <div className="flex min-h-0 flex-1">
       {sidebarOpen && <Sidebar key={deck.id} {...stage} dispatch={dispatch} refine={refine} busy={busy}
         undo={undo && slide.id === undo.after.id && JSON.stringify(slide) === JSON.stringify(undo.after) ? () => {
           dispatch({ type: "replaceSlide", id: slide.id, slide: undo.before });
           setUndo(undefined);
         } : undefined} image={() => setModal("image")} />}
-      <StageArea {...stage} present={present} notes={notes => dispatch({ type: "patchSlide", id: slide.id, patch: { notes } })} />
+      <OnFixMermaid.Provider value={busy ? undefined : () => refine("请仅修复当前页 Mermaid 图表语法错误，保持原架构意图不变，节点标签用双引号包裹")}>
+        <StageArea {...stage} present={present} notes={notes => dispatch({ type: "patchSlide", id: slide.id, patch: { notes } })} />
+      </OnFixMermaid.Provider>
     </div>
     {modal && <ActionModal action={modal} deck={deck} slide={slide} host={host} updateShare={updateShare} updateImage={updateImage} close={() => setModal(undefined)} />}
   </main></PreviewUrls.Provider>

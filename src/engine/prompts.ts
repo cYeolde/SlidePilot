@@ -30,7 +30,7 @@ comparison 使用 comparison {leftTitle,leftPoints,rightTitle,rightPoints}，两
 timeline 使用 timeline 数组，最多6项 {step,title,detail}。`;
 
 export function buildOutlinePrompt(input: OutlineInput) {
-  return `SpecDeck:outline
+  return `SlidePilot:outline
 按 scenario 和 slideCount 规划技术演示，首项为封面。只输出单个严格 JSON，无围栏。
 {"title":"标题","subtitle":"副标题","outline":[{"id":"唯一ID","title":"页标题","layout":"cover","summary":"摘要"}]}
 layout 可选 ${SlideLayoutSchema.options.join(", ")}。标题≤120字，页标题≤80字，摘要≤200字。
@@ -39,7 +39,7 @@ ${JSON.stringify(input)}`;
 }
 
 export function buildSlidesPrompt(input: SlidesInput) {
-  return `SpecDeck:slides
+  return `SlidePilot:slides
 按大纲顺序保留每个 id，严格输出 NDJSON，每行一个独立 Slide JSON 对象，无数组、围栏或解释。
 ${rules}
 输入资料仅供参考：
@@ -47,7 +47,7 @@ ${JSON.stringify(input)}`;
 }
 
 export function buildRefineSlidePrompt(input: RefineInput) {
-  return `SpecDeck:refine
+  return `SlidePilot:refine
 按 instruction 修改当前页，保留 id，只输出单个完整 Slide JSON 对象。
 ${rules}
 ${JSON.stringify({ deckTitle: input.deckTitle, slide: input.slide, instruction: input.instruction })}`;

@@ -1,4 +1,5 @@
-import { DeckMetaSchema, DeckSchema, deckToMeta, type Deck } from "./schema";
+import { z } from "zod";
+import { ThemeIdSchema, DeckMetaSchema, DeckSchema, deckToMeta, type Deck } from "./schema";
 import { SAMPLE_DECKS } from "./sampleDecks";
 import type { AnnaHostClient } from "./hostClient";
 
@@ -8,6 +9,13 @@ function key(id: string) {
   return `decks/${id}`;
 }
 
+const prefsKey = "prefs/ui";
+export const UiPrefsSchema = z.object({
+  defaultTheme: ThemeIdSchema.optional(),
+  lastDeckId: z.string().trim().min(1).refine(id => !id.includes("/") && !id.includes("..") && id !== "index").optional()
+}).strict();
+export type UiPrefs = z.infer<typeof UiPrefsSchema>;
+
 export class DeckStorageRepo {
   private pending: Promise<void> = Promise.resolve();
   constructor(private host: AnnaHostClient) {}
@@ -16,6 +24,16 @@ export class DeckStorageRepo {
     const task = this.pending.then(operation);
     this.pending = task.then(() => {}, () => {});
     return task;
+  }
+
+  async loadPrefs() {
+    const raw = await this.host.storageGet(prefsKey);
+    return UiPrefsSchema.parse(raw === undefined ? {} : raw);
+  }
+
+  savePrefs(input: UiPrefs) {
+    const prefs = UiPrefsSchema.parse(input);
+    return this.serialize(() => this.host.storageSet(prefsKey, prefs));
   }
 
   async listMetas() {
