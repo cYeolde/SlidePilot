@@ -7,24 +7,13 @@
 
 ---
 
-## 1. 背景、定位与 JD 贴合策略
+## 1. 背景与差异化定位
 
-### 1.1 题目目标与差异化定位
-本题要求基于 Anna staging 平台开发并交付一款「用 AI 制作 PPT 的 Anna App」。平台官方已有通用旗舰产品 `@anna/anna-deck`（v2.1.25，主打联网调研、全格式文档导入、通用拖拽画布与多密度排版）。
+基于 Anna staging 平台开发并交付一款「用 AI 制作 PPT 的 Anna App」。平台官方已有通用旗舰产品 `@anna/anna-deck`（v2.1.25，主打联网调研、全格式文档导入、通用拖拽画布与多密度排版）。
 
 为避免低配复刻、体现产品判断力与工程深度，**SlidePilot** 选择**垂直切入「技术与工程演示」赛道**：
 - **一句话定位**：把杂乱的 RFC、架构设计文档、代码片段或事故记录，在 1 分钟内转化为带 **Mermaid 架构图、语法高亮代码块、指标对比卡片与演说备注** 的舞台级技术幻灯片。
 - **核心理念**：Slide-as-Data（幻灯片即结构化数据），而不是不可控的自由画布或易崩版的纯 HTML。
-
-### 1.2 与岗位 JD 的能力映射
-本项目设计紧扣「全栈工程实习生（Anna AI 新一代 AI App 平台）」核心考察维度：
-
-| JD 核心职责 / 优先项 | SlidePilot 中的落地体现 |
-| --- | --- |
-| **AI App 前端与交互界面开发（React / TS）** | IDE 风格双栏实时工作台、1280×720 等比缩放画布、5 套极客主题、全屏演说提词器与键盘导航 |
-| **AI Workflow / Agent 执行流程与 Prompt UX 优化** | 透明可控的两阶段生成流（大纲确认 → 流式结构化生成）、单页局部精修胶囊、增量 JSON 容错修复、实时 Token/CU 透明观测 |
-| **Tool / Skill / App 产品化能力实现** | 严格遵循 Anna `schema: 4` 规范：原生接入 `llm.stream`/`complete`、`storage.*` (APS)、`files.*` + `files.download`、`share.publish`、可选 `image.generateAsync`/`resign`，以及 `#slidepilot` 聊天 `open_app_view` 联动 |
-| **扎实软件工程基础与自动化测试** | 模块化分层（`engine/` 纯逻辑与 UI 解耦）、Zod 运行时校验、Vitest 单元测 + `@anna-ai/cli/test` (`mountBundle`) 集成测 + `anna-app validate --strict` + 清晰 Git 分阶段管理 |
 
 ---
 

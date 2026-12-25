@@ -94,7 +94,7 @@
 - [x] 记录真实 CU 消耗并核对剩余额度（单次 5 页生成约 `0.2 CU`、8 页完整生成 + 单页微调累计约 `1.4 CU`、单页微调约 `0.08 CU`/次，远低于 15 CU 阶段预算，总剩余额度稳居 200 CU 以上）
 
 ### Phase 5 — 平台发布与最终交付验收（预算 ≤ 15 CU）
-- [x] 补全商店 Logo（`docs/assets/logo.svg`）、3 张真实运行截图（`docs/screenshots/*.jpg`）与完整 About Listing 介绍（`app.json`），并通过 `anna-app apps sync-meta` 同步至平台
+- [x] 补全商店 Logo（`assets/logo.png`）、3 张真实运行截图（`docs/screenshots/*.jpg`）与完整中文 About Listing 介绍（`app.json`），并通过 `anna-app apps sync-meta` 同步至平台
 - [x] 执行 `anna-app apps push`（更新至 `rev 6`）→ 在 staging Dashboard 安装工作草稿端到端验收通过（叠加本地多格式文档导入 PDF/DOCX/PPTX/MD/代码、空白手工创建、画布单击直改、本地插图、`freeform` 自由画布与大纲弹性 `maxTokens`/截断容错修复，41/41 自动化测试通过）
 - [ ] `[可选 P1]` 实测 1 次真实扣费按需 AI 配图（已通过 Mock 与 `llm.catalog` 契约测试，为保留高 CU 余额暂跳过真实付费生图）
 - [x] 执行 `anna-app apps cut 1.0.0`（`version_id=1200`）→ `anna-app apps submit-review`（当前状态：`pending_review`，持续跟踪审核至 `PUBLISHED`）
