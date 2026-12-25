@@ -37,6 +37,7 @@
 │   │   ├── workflow.ts           # AI Workflow 状态机（大纲生成、流式造页、单页微调、取消锁、CU 统计）
 │   │   ├── hostClient.ts         # Anna SDK 薄封装（统一错误处理、超时、Standalone Mock Adapter）
 │   │   ├── storageRepo.ts        # 基于 anna.storage.* 的多项目 CRUD 仓储层
+│   │   ├── documentParser.ts     # 本地多格式文档解析器（PDF/DOCX/PPTX/MD/HTML/代码，0 CU 零外链）
 │   │   ├── pptxExporter.ts       # 1280×720 → 10×5.625in PPTX 导出器 + Mermaid SVG→2x PNG 光栅化
 │   │   ├── shareBuilder.ts       # 自包含离线演示 HTML 生成 + files.* 上传 + share.publish
 │   │   ├── imageService.ts       # [P1] 可选生图服务（llm.catalog 询价 → image.generateAsync → image.resign）

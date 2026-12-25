@@ -6,6 +6,7 @@
 
 **SlidePilot** is an AI-native Anna App (`schema: 4` static SPA) built specifically for engineers, architects, and technical product managers. Unlike general-purpose slide generators, SlidePilot treats slides as structured engineering data:
 
+- **Local Multi-Format Document Import (0 CU)**: Drag-and-drop or upload `.pdf`, `.docx`, `.pptx`, `.md`, `.txt`, `.html`, or source code files directly in the browser (powered by lazy-loaded `pdfjs-dist` without external workers/CDNs and `jszip`), with smart head+tail truncation to keep CU usage tight.
 - **Two-Stage Controllable AI Workflow**: Generate & edit a structured outline first, then stream typed Slide JSON with transparent CU usage telemetry.
 - **7 Engineering-First Layouts**: Cover, Bullets, Mermaid Architecture/Sequence Diagrams, Syntax-Highlighted Code & Diff, KPI Metrics, Trade-off Comparison, and Roadmap/Postmortem Timeline.
 - **Zero-Backend Anna Host API Architecture**: Runs directly on Anna's `llm.*`, `storage.*` (APS), `files.*`, `share.*`, and optional on-demand `image.*` — zero external servers or API keys required.
