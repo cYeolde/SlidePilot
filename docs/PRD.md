@@ -3,7 +3,7 @@
 - **项目名称**：SlidePilot（Tech Slide Studio for Anna）
 - **目标平台**：Anna Staging Platform (`https://staging.anna.partners`, `schema: 4` Anna App)
 - **文档版本**：v1.0
-- **当前阶段**：Phase 4/5 交互体验深化与 Staging 草稿试用中（`app_id: 411`）
+- **当前阶段**：v1.0.0 已切版提审（`app_id: 411`，`status: pending_review`）
 
 ---
 

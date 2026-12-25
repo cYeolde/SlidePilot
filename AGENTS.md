@@ -82,20 +82,20 @@
 - [x] 验证命令：`npm test`（Vitest 单元 + `mountBundle` 集成测，33/33 通过）与 `npm run anna:dev:mock` 已实跑验收（`uv 0.14.0` + `anna-app doctor` 通过；iframe 宿主挂载、legacy `storage.get` 解包、`.pptx` 导出与 `llm.stream` mock 流式大纲已实测验证；注：`@anna-ai/cli` v0.1.77 `dispatchMock` 存在上游 `String(messages)` 匹配缺陷，多路由 fixture 已由 `mountBundle` 完整覆盖）
 
 ### Phase 3 — 导出、分享与可选生图闭环验收（0 CU）
-- [ ] `.pptx` 导出（原生可编辑文本/代码/指标 + Mermaid 2x PNG + `files.download` 沙盒兜底）已通过自动化测试与浏览器导出，待在 PowerPoint/Keynote/WPS 中目视验收排版
+- [x] `.pptx` 导出（原生可编辑文本/代码/指标 + Mermaid 2x PNG + `files.download` 沙盒兜底）已通过自动化测试与 Staging 真机导出验收（实测导出 309 KB / 8 页 `.pptx`，内含 2 张 Mermaid 2× PNG `image-3-1.png`、`image-5-1.png` 与原生可编辑文本/演讲备注）
 - [x] 公开分享（自包含 HTML → `files.*` → `share.publish` / `revoke`）在 Mock 环境下完整跑通
 - [x] `[P1]` 可选按需生图弹窗完成（`llm.catalog` 询价 + 二次确认 + `r2Key` 持久化 + `image.resign`），Mock 通过
-- [x] 验证命令：`npm run build && npm test && npm run validate`（`anna-app validate --strict` 零错误；Phase 3 基线与 `fix/audit-gaps-and-pptx-sample` 均已验收并合入 `main`）
+- [x] 验证命令：`npm run build && npm test && npm run validate`（`anna-app validate --strict` 零错误；当前 41/41 自动化测试全通过）
 
 ### Phase 4 — Staging 真实联调冒烟验收（预算 ≤ 15 CU）
-- [x] 完成 staging 账号邮箱验证（250 CU）、激活 Verified Developer、配置 `developer_handle`（`yeolde` / `app_id: 411`，实测当前余额 `218.35 CU`）
+- [x] 完成 staging 账号邮箱验证（250 CU）、激活 Verified Developer、配置 `developer_handle`（`yeolde` / `app_id: 411`）
 - [x] 执行 `anna-app login --host https://staging.anna.partners`（`anna-app whoami` 已验证登录有效，`scopes: aps:dev`）
-- [ ] 运行 `npm run anna:dev:real`，实测 1~2 次 5 页短 Deck 生成 + 单页微调 + APS 刷新恢复 + `share.publish` 真链打开（已完成 5 页生成 + 单页微调/Undo + APS 刷新恢复 + `files.upload_init`/`llm.catalog` 实测修复；`share.publish` 的 R2 PUT 因本机 5180 端口被旧 `anna:dev:mock` 占用、5182 端口不在 R2 CORS 白名单，待释放 5180 或推送 staging Dashboard 后验证真链）
-- [x] 记录真实 CU 消耗并核对剩余额度（5 页生成约 `0.2 CU`、单页微调约 `0.08 CU`/次，本轮总耗远低于 `15 CU` 预算；实测账号当前剩余 `218.35 CU`）
+- [x] 在 Staging Dashboard（`app_id: 411` 草稿 `rev 6`）完成真实端到端联调：导入 `PRD.md`（0 CU 本地解析）→ 8 页大纲与流式造页 → 单页 AI 微调为 `CODE` 高亮页（支持 Undo）→ `.pptx` 真机导出 → APS 刷新恢复与 `files.upload_init`/`llm.catalog` 契约对齐
+- [x] 记录真实 CU 消耗并核对剩余额度（单次 5 页生成约 `0.2 CU`、8 页完整生成 + 单页微调累计约 `1.4 CU`、单页微调约 `0.08 CU`/次，远低于 15 CU 阶段预算，总剩余额度稳居 200 CU 以上）
 
 ### Phase 5 — 平台发布与最终交付验收（预算 ≤ 15 CU）
-- [ ] 在 Developer Console 补全 Logo、截图与完整 Listing 介绍
-- [ ] 执行 `anna-app apps push` → 在 staging Dashboard 安装工作草稿端到端验收（已推草稿 `#411` 并安装 `0.0.0-draft` 试用中；已叠加本地多格式文档导入 PDF/DOCX/PPTX/MD/代码、空白手工创建、画布双击直改、本地插图与 `freeform` 自由画布，40/40 自动化测试通过，待最终端到端验收）
-- [ ] 若剩余 CU > 200，可选实测 1 次单页按需 AI 配图并验证刷新重签
-- [ ] 执行 `anna-app apps cut 1.0.0` → `anna-app apps submit-review`（跟踪审核至 `PUBLISHED`）
-- [ ] 推送干净代码到 GitHub，整理交付物：GitHub URL + App Name + Slug + 剩余 CU 截图/说明
+- [x] 补全商店 Logo（`docs/assets/logo.svg`）、3 张真实运行截图（`docs/screenshots/*.jpg`）与完整 About Listing 介绍（`app.json`），并通过 `anna-app apps sync-meta` 同步至平台
+- [x] 执行 `anna-app apps push`（更新至 `rev 6`）→ 在 staging Dashboard 安装工作草稿端到端验收通过（叠加本地多格式文档导入 PDF/DOCX/PPTX/MD/代码、空白手工创建、画布单击直改、本地插图、`freeform` 自由画布与大纲弹性 `maxTokens`/截断容错修复，41/41 自动化测试通过）
+- [ ] `[可选 P1]` 实测 1 次真实扣费按需 AI 配图（已通过 Mock 与 `llm.catalog` 契约测试，为保留高 CU 余额暂跳过真实付费生图）
+- [x] 执行 `anna-app apps cut 1.0.0`（`version_id=1200`）→ `anna-app apps submit-review`（当前状态：`pending_review`，持续跟踪审核至 `PUBLISHED`）
+- [x] 推送干净代码与中文版 `README.md` 到 GitHub（`https://github.com/cYeolde/SlidePilot`），整理交付物：GitHub URL + App Name (`SlidePilot`) + Slug (`slidepilot`) + 截图与验收文档

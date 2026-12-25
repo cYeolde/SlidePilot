@@ -23,7 +23,7 @@
 ├── docs/
 │   ├── PRD.md                    # 产品需求文档
 │   ├── SPEC.md                   # 本文档：架构、Schema、Prompt、Host API 与导出规范
-│   └── DESIGN.md                 # 视觉系统、Token、7 种版式线框与 Claude 交接规范
+│   └── DESIGN.md                 # 视觉系统、Token、8 种版式线框与 Claude 交接规范
 ├── AGENTS.md                     # 多 Agent 协作规范、250 CU 护栏与分阶段验收门禁
 ├── fixtures/
 │   └── replies.jsonl             # anna-app dev --llm mock 使用的确定性 Mock 数据
@@ -43,7 +43,7 @@
 │   │   ├── imageService.ts       # [P1] 可选生图服务（llm.catalog 询价 → image.generateAsync → image.resign）
 │   │   └── sampleDecks.ts        # 3 套零 CU 内置高质量示例 Deck
 │   ├── components/               # UI 组件（严格遵守 DESIGN.md Token 与 1280×720 缩放规范）
-│   │   ├── slides/               # 7 种版式渲染组件 + ScaledStage (1280×720 等比缩放容器)
+│   │   ├── slides/               # 8 种版式渲染组件（含 freeform 自由画布与直改）+ ScaledStage (1280×720 等比缩放容器)
 │   │   ├── editor/               # 左侧大纲、表单编辑器、单页 AI 微调胶囊
 │   │   ├── presenter/            # 全屏演说视图、提词器抽屉、倒计时器
 │   │   └── chrome/               # 顶部栏、CU 仪表盘、导出/分享弹窗、启动台
@@ -169,10 +169,10 @@ export interface Deck {
 - **优先流式**：调用 `anna.llm.stream`，消费 `{ event: 'model_token', text }` 与终结帧 `{ event: 'complete', content, usage, _meta }`；若旧宿主返回 `-32601` 则自动降级到 `anna.llm.complete`。
 - **注意 48 KB 截断规则**：官方文档注明终结帧累计文本超过 ~48 KB 时会省略 `content.text`（`_meta.textOmitted: true`），因此前端必须自行拼接所有 `model_token` 帧作为权威输出。
 - **硬性额度参数**：
-  - 所有调用显式传入 `thinking: false` 与紧凑的 `maxTokens`：
-    - 大纲生成：`maxTokens: 900`, `temperature: 0.3`
+  - 所有调用显式传入 `thinking: false` 与紧凑受限的 `maxTokens`：
+    - 大纲生成：`Math.min(2400, Math.max(1200, slideCount * 220))`（5 页 `1200` / 8 页 `1760` / 10 页 `2200`）, `temperature: 0.3`
     - 整套幻灯片生成：`maxTokens: 3600`（5~8 页）或 `4800`（9~12 页）, `temperature: 0.35`
-    - 单页微调：`maxTokens: 1000`, `temperature: 0.3`
+    - 单页微调：`maxTokens: 1400`, `temperature: 0.3`
   - 若 `stopReason === 'maxTokens'`，在 UI 明确提示已截断并提供「仅补全缺失页」按钮，**严禁自动静默循环重试**。
 - **CU 统计**：读取 `_meta.quotaConsumed`，按调用项实时累加到当前 Session 的成本仪表盘（顶栏胶囊展开可查看每次调用的标签与 CU 消耗）。
 
@@ -221,8 +221,9 @@ export interface Deck {
 ### 4.2 `parser.ts` 容错机制
 1. 剥离可能出现的 ```` ```json ```` / ```` ``` ```` 代码围栏与前后解释文字。
 2. 对 NDJSON 逐行增量扫描（跟踪大括号深度与字符串转义状态，兼容模型把单个对象多行缩进输出的情况）。
-3. 单页 Zod 校验失败时，执行字段级安全兜底（如缺 `id` 自动补 UUID、非法 `layout` 降级为 `bullets`、`bullets` 截断到 5 条），绝不整页白屏崩溃。
-4. Mermaid 语法校验：渲染前调用 `mermaid.parse()` 预检；若语法非法，画布优雅展示结构化降级卡片 +「查看源码 / 1 键让 AI 修复语法」按钮（手动触发，不自动重试烧额度）。
+3. 大纲解析（`parseOutlineResponse`）支持 `null` 副标题清洗、超长标题/摘要自动截断、版式别名归一化（如 `diagram` → `architecture`、`roadmap` → `timeline`），以及在 `maxTokens` 尾部截断时回收已完成的大纲项。
+4. 单页 Zod 校验失败时，执行字段级安全兜底（如缺 `id` 自动补 UUID、非法 `layout` 降级为 `bullets`、`bullets` 截断到 5 条），绝不整页白屏崩溃。
+5. Mermaid 语法校验：渲染前调用 `mermaid.parse()` 预检；若语法非法，画布优雅展示结构化降级卡片 +「查看源码 / 1 键让 AI 修复语法」按钮（手动触发，不自动重试烧额度）。
 
 ---
 
