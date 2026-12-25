@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from "react";
+import { PreviewUrls } from "../components/slides/SlideRenderer";
+import { resolveDeckImageUrls } from "../engine/imageService";
 import { SAMPLE_DECKS } from "../engine/sampleDecks";
 import type { Deck, Slide, EntryPayload, OutlineResponse } from "../engine/schema";
 import { applyDeckAction, type DeckAction } from "./deckActions";
@@ -34,6 +36,7 @@ function Studio({ host }: { host: AnnaHostClient }) {
   const [workflow] = useState(() => new SpecDeckWorkflow(host, (usage, mock) => {
     setEngine({ mode: mock ? "mock" : "real", usage });
   }));
+  const [urls, setUrls] = useState<Record<string,string>>({});
   const [entry, setEntry] = useState(() => host.getEntryPayload());
   const [revision, setRevision] = useState(0);
   const [ready, setReady] = useState(false);
@@ -96,6 +99,16 @@ function Studio({ host }: { host: AnnaHostClient }) {
   useEffect(() => {
     if (ready) void host.windowSetTitle(view === "launcher" ? "SpecDeck" : deck.title).catch(() => {});
   }, [host, ready, view, deck.title]);
+  useEffect(() => {
+    if (!ready) return;
+    let active = true;
+    resolveDeckImageUrls(host, deck).then(result => {
+      if (!active) return;
+      setUrls(current => ({ ...current, ...Object.fromEntries(deck.slides.flatMap(s =>
+        s.image && result[s.id] ? [[s.image.r2Key, result[s.id]]] : [])) }));
+    }).catch(() => { if (active) notify("配图刷新失败", { tone: "warn" }); });
+    return () => { active = false; };
+  }, [host, activeDeckId, ready]);
   function open(project: Deck) {
     flush.current();
     setDeck(project.id);
@@ -145,9 +158,21 @@ function Studio({ host }: { host: AnnaHostClient }) {
   }
   if (!ready) return <div role="status">正在加载项目…</div>;
   if (view === "launcher") return <Launcher key={revision} entry={entry} workflow={workflow} decks={decks} open={open} create={d => { setDecks(list => [...list, d]); open(d) }} />;
+  function updateShare(share: Deck["share"]) {
+    setDecks(list => list.map(d => d.id === deck.id ? { ...d, share, updatedAt: new Date().toISOString() } : d));
+  }
+  function updateImage(image: NonNullable<Slide["image"]>, url: string | null, cu: number) {
+    if (url) setUrls(current => ({ ...current, [image.r2Key]: url }));
+    const usage = workflow.usage;
+    workflow.usage = { totalCU: usage.totalCU + cu, entries: [...usage.entries,
+      { id: String(usage.entries.length + 1), label: "AI 配图", cu }] };
+    setEngine(current => ({ ...current, usage: workflow.usage }));
+    setDecks(list => list.map(d => d.id === deck.id
+      ? applyDeckAction(d, { type: "patchSlide", id: slide.id, patch: { image } }) : d));
+  }
   const stage = { deck, index, go };
-  if (view === "presenter") return <PresenterMode {...stage} exit={() => setView("workspace")} />;
-  return <main className="flex h-full flex-col">
+  if (view === "presenter") return <PreviewUrls.Provider value={urls}><PresenterMode {...stage} exit={() => setView("workspace")} /></PreviewUrls.Provider>;
+  return <PreviewUrls.Provider value={urls}><main className="flex h-full flex-col">
     <TopBar deck={deck} projects={decks.map(d => ({ ...d, slideCount: d.slides.length }))} usage={engine.usage} engineMode={engine.mode} sidebarOpen={sidebarOpen} onToggleSidebar={() => setSidebar(!sidebarOpen)} onSwitchProject={id => open(decks.find(d => d.id === id)!)} onGoLauncher={() => { flush.current(); setView("launcher"); }} onThemeChange={theme => dispatch({ type: "setTheme", theme })} onPresent={present} onExport={() => setModal("export")} onShare={() => setModal("share")} />
     <div className="flex min-h-0 flex-1">
       {sidebarOpen && <Sidebar key={deck.id} {...stage} dispatch={dispatch} refine={refine} busy={busy}
@@ -157,6 +182,6 @@ function Studio({ host }: { host: AnnaHostClient }) {
         } : undefined} image={() => setModal("image")} />}
       <StageArea {...stage} present={present} notes={notes => dispatch({ type: "patchSlide", id: slide.id, patch: { notes } })} />
     </div>
-    {modal && <ActionModal action={modal} deck={deck} slide={slide} engine={engine} close={() => setModal(undefined)} />}
-  </main>
+    {modal && <ActionModal action={modal} deck={deck} slide={slide} host={host} updateShare={updateShare} updateImage={updateImage} close={() => setModal(undefined)} />}
+  </main></PreviewUrls.Provider>
 }

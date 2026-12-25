@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, createContext, useContext } from "react";
 import { LAYOUT_META, SCENARIO_META, type ScenarioType, type Slide, type ThemeTokens } from "../../engine/schema";
 import { ArchitectureSlide } from "./ArchitectureSlide";
 import { BulletsSlide } from "./BulletsSlide";
@@ -48,11 +48,19 @@ function SlideBody({ slide, theme }: { slide: Slide; theme: ThemeTokens }) {
  * Pure function of (slide, theme, ctx) — the same tree is reused by the
  * editor stage, outline thumbnails, presenter and (Phase 3) share snapshots.
  */
+export const PreviewUrls = createContext<Record<string, string>>({});
+
 export const SlideRenderer = memo(function SlideRenderer({ slide, theme, ctx }: SlideRendererProps) {
   const style = themeVars(theme);
+  const urls = useContext(PreviewUrls);
+  const url = slide.image && urls[slide.image.r2Key];
+  const preview = url && <img src={url} alt={slide.image?.caption ?? "配图"}
+    style={{ position: slide.layout === "cover" ? "absolute" : "static", right: 72, top: 72, width: 156, height: 88,
+      objectFit: "contain", borderRadius: 8, zIndex: 2, pointerEvents: "none" }} />;
   if (slide.layout === "cover") {
     return (
       <div className="sd-slide" data-theme={theme.id} data-layout="cover" style={style}>
+        {preview}
         <CoverSlide slide={slide} theme={theme} ctx={ctx} />
       </div>
     );
@@ -66,6 +74,7 @@ export const SlideRenderer = memo(function SlideRenderer({ slide, theme, ctx }: 
           <h2 className="sd-title">{slide.title || <span className="sd-placeholder">未命名幻灯片</span>}</h2>
           {slide.subtitle ? <p className="sd-lead">{slide.subtitle}</p> : null}
         </div>
+        {preview}
         <div className="sd-page" aria-label={`第 ${ctx.index + 1} 页，共 ${ctx.total} 页`}>
           <b>{pad2(ctx.index + 1)}</b> / {pad2(ctx.total)}
         </div>

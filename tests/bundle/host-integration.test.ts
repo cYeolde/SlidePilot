@@ -79,3 +79,39 @@ it("CLI fixture 可用于流式大纲、造页、截断与微调", async () => {
   expect(partial.slides).toHaveLength(1);
   expect((await flow.refineSlide({ deckTitle: outline.title, slide: pages.slides[0], instruction: "补充" })).notes).toContain("重复请求");
 });
+
+import { publishDeckShare, revokeDeckShare } from "../../src/engine/shareBuilder";
+import { fetchImagePricing, requestSlideImage, resolveDeckImageUrls } from "../../src/engine/imageService";
+
+it("离线上传、下载、更新分享、撤销和配图", async () => {
+  const harness = await mountBundle({ manifest });
+  const fixtures = readFileSync("fixtures/replies.jsonl", "utf8").trim().split("\n").map(line => JSON.parse(line));
+  for (const f of fixtures.filter(f => f.ns === "image" || f.method === "catalog")) {
+    harness.mock(f.ns + "." + f.method, () => f.result);
+  }
+  harness.mock("files.upload_init", () => ({ upload_url: "mock:put" }));
+  harness.mock("files.upload_finalize", () => ({ etag: "tag" }));
+  harness.mock("files.download", () => ({}));
+  harness.mock("share.publish", () => ({ pub_id: "pub", url: "https://mock.invalid/pub" }));
+  harness.mock("share.revoke", () => ({}));
+  const host = createHostClientFromRuntime(harness.runtime, async (url, type, bytes) => {
+    expect(url).toBe("mock:put");
+    expect(type).toBe("text/html");
+    expect(new TextDecoder().decode(bytes)).toContain("<!doctype html>");
+  });
+  const deck = structuredClone(SAMPLE_DECKS[0]);
+  const result = await publishDeckShare(deck, host);
+  deck.share = { pubId: result.pub_id, url: result.url, publishedAt: deck.updatedAt };
+  await publishDeckShare(deck, host);
+  await host.filesDownload("shares/" + deck.id + "/index.html", "index.html");
+  await revokeDeckShare(result.pub_id, host);
+  expect(harness.calls.byNs("files.upload_init")).toHaveLength(2);
+  expect(harness.calls.byNs("files.upload_finalize")).toHaveLength(2);
+  expect(harness.calls.byNs("files.download")).toHaveLength(1);
+  expect(harness.calls.byNs("share.publish")[1].args).toMatchObject({ pub_id: "pub" });
+  expect(harness.calls.byNs("share.revoke")).toHaveLength(1);
+  expect(await fetchImagePricing(host)).toMatchObject({ remainingCU: 250, estimatedCU: 0 });
+  const generated = await requestSlideImage(host, { prompt: "网关", aspectRatio: "16:9", idempotencyKey: "test" });
+  deck.slides[0].image = generated.image;
+  expect((await resolveDeckImageUrls(host, deck))[deck.slides[0].id]).toBe(generated.previewUrl);
+});
