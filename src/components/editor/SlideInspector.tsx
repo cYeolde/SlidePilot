@@ -63,6 +63,10 @@ export function SlideInspector({ slide: s, dispatch, image }: { slide: Slide; di
       {field("详情", m.detail, 140, detail => edit({ ...m, detail }), 2)}
     </>} />}
     {field("演讲备注", s.notes, 1200, notes => patch({ notes }), 4)}
+    {s.image && <div className="space-y-1">
+      <p className="break-words">{s.image.caption || s.image.prompt}</p>
+      <button className="ui-btn ui-btn-sm ui-btn-secondary" onClick={() => patch({ image: undefined })}>清除配图</button>
+    </div>}
     <button className="ui-btn ui-btn-secondary" onClick={image}>可选 AI 配图</button>
   </div>
 }

@@ -17,7 +17,26 @@ const response = z.object({
 });
 export type LlmResult = z.infer<typeof response> & { text: string };
 
+const id = z.string().min(1);
+const cu = z.number().finite().nonnegative().optional();
+const publication = z.object({ pub_id: id, url: z.string().url().refine(url => /^https?:/i.test(url)) });
+const catalog = z.object({
+  models: z.array(z.object({ modelName: id, displayName: id, estimatedCU: cu })),
+  remainingCU: cu, quota: z.object({ remainingCU: cu }).optional()
+});
+const job = z.object({ jobId: id, state: id, estimatedCostCU: cu });
+const images = z.array(z.object({ r2Key: id, url: z.string().refine(url => /^(https:\/\/|data:image\/(?:png|jpeg|gif|webp|svg\+xml)(?:;base64)?,)/i.test(url)).nullable(), expiresIn: cu }));
+const status = z.object({ jobId: id, state: id, billedCostCU: cu, images: images.default([]) });
+
 export interface AnnaHostClient {
+  uploadFileBytes(path: string, contentType: string, bytes: Uint8Array): Promise<{ path: string; etag?: string }>;
+  filesDownload(path: string, filename?: string): Promise<void>;
+  sharePublish(args: { paths: string[]; entry: string; title: string; description?: string; pub_id?: string }): Promise<z.infer<typeof publication>>;
+  shareRevoke(pubId: string): Promise<void>;
+  llmCatalog(serviceType: "image_gen"): Promise<z.infer<typeof catalog>>;
+  imageGenerateAsync(args: { prompt: string; n?: number; aspect_ratio?: string; idempotencyKey?: string }): Promise<z.infer<typeof job>>;
+  imageGetJob(jobId: string): Promise<z.infer<typeof status>>;
+  imageResign(r2Keys: string[]): Promise<z.infer<typeof images>>;
   mode: "anna" | "standalone";
   llmStream(req: LlmRequest, onToken: (token: string) => void): Promise<LlmResult>;
   llmComplete(req: LlmRequest): Promise<LlmResult>;
@@ -62,10 +81,36 @@ function payload(value: unknown) {
   if (parsed.success && Object.keys(parsed.data).length) return parsed.data;
 }
 
-export function createHostClientFromRuntime(runtime: Runtime): AnnaHostClient {
+export function createHostClientFromRuntime(runtime: Runtime, putBytes: (url: string, contentType: string, bytes: Uint8Array) => Promise<unknown> =
+  async (url, contentType, bytes) => {
+    const result = await fetch(url, { method: "PUT", headers: { "Content-Type": contentType }, body: Uint8Array.from(bytes) });
+    if (!result.ok) throw new Error("上传失败 " + result.status);
+  }): AnnaHostClient {
   const complete = async (req: LlmRequest) => result(await runtime.llm.complete(request(req)));
   return {
     mode: "anna",
+    async uploadFileBytes(path, contentType, bytes) {
+      const init = z.object({ upload_url: id }).parse(await runtime.call("files", "upload_init", {
+        path, content_type: contentType, size: bytes.byteLength
+      }));
+      await putBytes(init.upload_url, contentType, bytes);
+      const final = await runtime.call("files", "upload_finalize", { path });
+      const { etag } = z.object({ etag: id.optional() }).parse(final ?? {});
+      return { path, etag };
+    },
+    async filesDownload(path, filename) { await runtime.call("files", "download", { path, filename }); },
+    async sharePublish(args) { return publication.parse(await runtime.call("share", "publish", args)); },
+    async shareRevoke(pub_id) { await runtime.call("share", "revoke", { pub_id }); },
+    async llmCatalog(serviceType) {
+      const result = catalog.parse(await runtime.call("llm", "catalog", { serviceType }));
+      return { models: result.models, remainingCU: result.remainingCU ?? result.quota?.remainingCU };
+    },
+    async imageGenerateAsync(args) { return job.parse(await runtime.call("image", "generateAsync", args)); },
+    async imageGetJob(jobId) { return status.parse(await runtime.call("image", "getJob", { jobId })); },
+    async imageResign(r2Keys) {
+      const raw = await runtime.call("image", "resign", { r2Keys });
+      return images.parse(Array.isArray(raw) ? raw : z.object({ images }).parse(raw).images);
+    },
     llmComplete: complete,
     async llmStream(req, onToken) {
       let tokens = "";
@@ -130,6 +175,11 @@ export function createHostClientFromRuntime(runtime: Runtime): AnnaHostClient {
 }
 
 export function createStandaloneMockClient(): AnnaHostClient {
+  const files = new Map<string, Uint8Array>();
+  const shares = new Map<string, Uint8Array>();
+  const jobs = new Map<string, string>();
+  let sequence = 0;
+  const preview = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90"><rect width="160" height="90" fill="#102445"/><circle cx="112" cy="32" r="20" fill="#67e8f9"/><path d="M0 90L65 20L145 90" fill="#2563eb"/></svg>');
   const store = new Map<string, unknown>();
   async function llmComplete(req: LlmRequest): Promise<LlmResult> {
     const prompt = request(req).messages[0].content;
@@ -157,6 +207,32 @@ export function createStandaloneMockClient(): AnnaHostClient {
   }
   return {
     mode: "standalone",
+    async uploadFileBytes(path, _, bytes) {
+      files.set(path, bytes.slice());
+      return { path, etag: "mock-" + ++sequence };
+    },
+    async filesDownload(path) { if (!files.has(path)) throw new Error("文件不存在"); },
+    async sharePublish(args) {
+      const bytes = files.get(args.entry);
+      if (!bytes) throw new Error("分享入口不存在");
+      const pub_id = args.pub_id ?? "mock-" + ++sequence;
+      shares.set(pub_id, bytes);
+      return { pub_id, url: "https://mock.invalid/" + encodeURIComponent(pub_id) };
+    },
+    async shareRevoke(id) { shares.delete(id); },
+    async llmCatalog() {
+      return { models: [{ modelName: "mock-image", displayName: "Mock SVG", estimatedCU: 0 }], remainingCU: 250 };
+    },
+    async imageGenerateAsync(args) {
+      const key = args.idempotencyKey ?? String(++sequence);
+      const jobId = jobs.get(key) ?? "job-" + ++sequence;
+      jobs.set(key, jobId);
+      return { jobId, state: "queued", estimatedCostCU: 0 };
+    },
+    async imageGetJob(jobId) {
+      return { jobId, state: "succeeded", billedCostCU: 0, images: [{ r2Key: "mock/" + jobId, url: preview }] };
+    },
+    async imageResign(keys) { return keys.map(r2Key => ({ r2Key, url: preview })); },
     llmComplete,
     async llmStream(req, onToken) {
       const final = await llmComplete(req);

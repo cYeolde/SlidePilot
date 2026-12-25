@@ -1,0 +1,86 @@
+import { THEME_TOKENS, type Deck } from "./schema";
+import type { AnnaHostClient } from "./hostClient";
+import { slideCards } from "./pptxExporter";
+
+const escapeHtml = (value = "") => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;")
+  .replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+
+export function svgImage(svg: string) {
+  return "data:image/svg+xml," + encodeURIComponent(svg);
+}
+
+export function buildShareHtml(deck: Deck, assets: {
+  mermaidSvgs?: Record<string, string>; imageUrls?: Record<string, string>;
+} = {}) {
+  const t = THEME_TOKENS[deck.theme];
+  const e = escapeHtml;
+  const pages = deck.slides.map((s, i) => {
+    const svg = s.layout === "architecture" && assets.mermaidSvgs?.[s.id];
+    const image = s.image && assets.imageUrls?.[s.id];
+    const photo = image && /^data:image\/(?:png|jpeg|webp|gif|svg\+xml)(?:;base64)?,/i.test(image)
+      ? '<img class="photo" alt="' + e(s.image?.caption) + '" src="' + e(image) + '">' : "";
+    const source = s.layout === "code" ? s.code?.snippet : s.layout === "architecture" ? s.mermaid : "";
+    const code = source?.split("\n").map((line, index) =>
+      s.layout === "code" && s.code?.highlightLines?.includes(index + 1)
+        ? "<mark>" + e(line) + "</mark>" : e(line)).join("\n");
+    const block = svg ? '<img alt="Mermaid" src="' + e(svgImage(svg)) + '">' :
+      source ? '<pre>' + e(s.code?.filename) + '\n' + code + '</pre>' : "";
+    const cards = slideCards(s).map(card => {
+      const delta = "delta" in card ? '<small>' + e(card.delta) + '</small>' : "";
+      return '<article><b>' + e(card.title) + '</b><div>' + e(card.body) + '</div>' + delta + '</article>';
+    }).join("");
+    return `<section class="${s.layout}" ${i ? "hidden" : ""}>
+      <main><b>${e(s.eyebrow || s.layout)}</b><h1>${e(s.title)}</h1><p>${e(s.subtitle)}</p>
+      <div class="body">${block}<div class="cards">${cards}</div></div>
+      ${s.layout === "metrics" ? e(s.bullets?.join(" · ")) : ""}
+      </main>${photo}<aside hidden>${e(s.notes)}</aside></section>`;
+  }).join("");
+  return `<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'">
+<title>${e(deck.title)}</title><style>
+*{box-sizing:border-box}body{margin:0;background:${t.bg};color:${t.fg};font:clamp(14px,1.6vw,26px) system-ui;overflow-wrap:anywhere}
+section{display:flex;align-items:center;gap:3vw;min-height:94vh;padding:5vw}
+[hidden],.embed footer{display:none}main{flex:1;min-width:0}b,small{color:${t.accent}}h1{font-size:2em;margin:.25em 0}
+.cover h1{font-size:3em}p{color:${t.muted}}.body,.cards{display:flex;gap:1em}.cards{flex:1;flex-wrap:wrap}
+article,pre,aside{background:${t.surface};border:1px solid ${t.border};border-radius:.7em;padding:1em;white-space:pre-wrap}
+mark{background:${t.accentSoft};color:inherit}article{flex:1 1 40%}article div{margin-top:.5em}.metrics article{flex-basis:18%}.metrics article div{font-size:1.6em;font-weight:bold}
+img,pre{width:58%;object-fit:contain;max-height:65vh}pre{background:${t.codeBg};color:#f0f6fc;overflow:auto;font: .8em/1.5 monospace;margin:0}
+.photo{width:22%}aside{position:fixed;bottom:6vh;left:5vw;right:5vw;max-height:40vh;overflow:auto}
+footer{position:fixed;bottom:0;background:${t.bg};width:100%;display:flex;align-items:center;gap:1em;padding:.5em 5vw}
+progress{flex:1;accent-color:${t.accent}}button{color:inherit;background:${t.surface};border:none;padding:.4em 1em}
+@media(max-width:680px){section,.body{display:block}img,pre,.photo{width:100%}section{padding-bottom:4em}}
+</style><body>${pages}<footer><button aria-label="上一页">←</button><span></span><progress></progress><button aria-label="下一页">→</button></footer>
+<script>
+const pages=document.querySelectorAll('section'),buttons=document.querySelectorAll('button');
+let index=0,notes=false;
+function show(step){
+ index=Math.max(0,Math.min(pages.length-1,index+step));
+ pages.forEach((page,i)=>{page.hidden=i!==index;page.querySelector('aside').hidden=!notes});
+ document.querySelector('span').textContent=(index+1)+' / '+pages.length;
+ const bar=document.querySelector('progress');bar.max=pages.length;bar.value=index+1;
+ window.scrollTo(0,0);
+}
+buttons[0].onclick=()=>show(-1);buttons[1].onclick=()=>show(1);
+document.onkeydown=e=>{
+ if(e.key==='ArrowLeft')show(-1);
+ else if(e.key==='ArrowRight'||e.key===' ')show(1);
+ else if(e.key.toLowerCase()==='n'){notes=!notes;show(0)}
+ else return;
+ e.preventDefault();
+};
+if(new URLSearchParams(location.search).get('embed')==='1')document.body.classList.add('embed');
+show(0);
+</script></body></html>`;
+}
+
+export async function publishDeckShare(deck: Deck, host: AnnaHostClient, assets?: Parameters<typeof buildShareHtml>[1]) {
+  const path = "shares/" + encodeURIComponent(deck.id) + "/index.html";
+  if (deck.id === "." || deck.id === "..") throw new Error("项目编号无效");
+  await host.uploadFileBytes(path, "text/html", new TextEncoder().encode(buildShareHtml(deck, assets)));
+  return host.sharePublish({ paths: [path], entry: path, title: deck.title, description: deck.subtitle, pub_id: deck.share?.pubId });
+}
+
+export function revokeDeckShare(pubId: string, host: AnnaHostClient) {
+  return host.shareRevoke(pubId);
+}
